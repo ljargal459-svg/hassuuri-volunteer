@@ -318,49 +318,156 @@
     }
   }
 
-  const editLabels = {heroTitle:'Нүүр хуудасны гарчиг',heroIntro:'Нүүр хуудасны тайлбар',aboutTitle:'Бидний тухай гарчиг',aboutIntro:'Бидний тухай тайлбар',worksTitle:'Хийсэн ажлын гарчиг',eventsTitle:'Арга хэмжээний гарчиг',joinTitle:'Элсэх хэсгийн гарчиг',joinIntro:'Элсэх хэсгийн тайлбар',contactTitle:'Холбоо барих гарчиг',address:'Хаяг',heroLogo:'Нүүр хуудасны зураг / лого',brandLogo:'Цэсний лого',contactLogo:'Холбоо барих лого'};
+  const editLabels = {
+    announcementText: 'Дээд мэдэгдлийн текст',
+    brandTitle: 'Логоны хажуугийн нэр',
+    brandSubtitle: 'Логоны доод тайлбар',
+    heroKicker: 'Нүүрний жижиг гарчиг',
+    heroTitle: 'Нүүр хуудасны том гарчиг',
+    heroIntro: 'Нүүр хуудасны тайлбар',
+    heroPrimaryButton: 'Эхний товчны текст',
+    heroSecondaryButton: 'Хоёр дахь товчны текст',
+    heroNote: 'Нүүрний доод онцлох өгүүлбэр',
+    heroVisualTitle: 'Логоны доорх тайлбар',
+    heroFloatingTitle: 'Хөвөгч картын гарчиг',
+    heroFloatingText: 'Хөвөгч картын тайлбар',
+    stat1Title: 'Үнэт зүйл 1 — гарчиг', stat1Text: 'Үнэт зүйл 1 — тайлбар',
+    stat2Title: 'Үнэт зүйл 2 — гарчиг', stat2Text: 'Үнэт зүйл 2 — тайлбар',
+    stat3Title: 'Үнэт зүйл 3 — гарчиг', stat3Text: 'Үнэт зүйл 3 — тайлбар',
+    stat4Title: 'Үнэт зүйл 4 — гарчиг', stat4Text: 'Үнэт зүйл 4 — тайлбар',
+    aboutTitle: 'Бидний тухай — гарчиг', aboutIntro: 'Бидний тухай — тайлбар',
+    value1Title: 'Үнэт зүйл 1 — нэр', value1Text: 'Үнэт зүйл 1 — дэлгэрэнгүй',
+    value2Title: 'Үнэт зүйл 2 — нэр', value2Text: 'Үнэт зүйл 2 — дэлгэрэнгүй',
+    value3Title: 'Үнэт зүйл 3 — нэр', value3Text: 'Үнэт зүйл 3 — дэлгэрэнгүй',
+    worksTitle: 'Хийсэн ажлууд — гарчиг', worksIntro: 'Хийсэн ажлууд — тайлбар',
+    eventsTitle: 'Арга хэмжээ — гарчиг', eventsIntro: 'Арга хэмжээ — тайлбар',
+    joinTitle: 'Гишүүнчлэл — гарчиг', joinIntro: 'Гишүүнчлэл — тайлбар',
+    joinBenefit1: 'Гишүүнчлэлийн давуу тал 1', joinBenefit2: 'Гишүүнчлэлийн давуу тал 2', joinBenefit3: 'Гишүүнчлэлийн давуу тал 3',
+    formTitle: 'Бүртгэлийн гарчиг', formIntro: 'Бүртгэлийн тайлбар',
+    contactTitle: 'Холбоо барих — гарчиг', contactIntro: 'Холбоо барих — тайлбар',
+    address: 'Байршлын хаяг', contactPhone: 'Холбоо барих утас', contactSocial: 'Сошиал нэр / тайлбар',
+    brandLogo: 'Толгой хэсгийн лого', heroPhoto: 'Нүүрний том лого / зураг', contactLogo: 'Доод холбоо барих хэсгийн лого'
+  };
   const editNodes = [...document.querySelectorAll('[data-edit]')];
-  const defaults = Object.fromEntries(editNodes.map(n => [n.dataset.edit, n.innerHTML]));
-  Object.assign(editLabels, {heroKicker:'Нүүрний жижиг гарчиг',heroNote:'Нүүрний онцлох өгүүлбэр',value1Title:'Үнэт зүйл 1 — гарчиг',value1Text:'Үнэт зүйл 1 — тайлбар',value2Title:'Үнэт зүйл 2 — гарчиг',value2Text:'Үнэт зүйл 2 — тайлбар',value3Title:'Үнэт зүйл 3 — гарчиг',value3Text:'Үнэт зүйл 3 — тайлбар',worksIntro:'Хийсэн ажлын тайлбар',eventsIntro:'Арга хэмжээний тайлбар',contactIntro:'Холбоо барих тайлбар',formTitle:'Бүртгэлийн гарчиг',formIntro:'Бүртгэлийн тайлбар'});
-  const logoKeys = ['heroLogo','brandLogo','contactLogo'];
+  const logoKeys = ['brandLogo', 'heroPhoto', 'contactLogo'];
+  const textGroups = [
+    ['Нүүр хуудас', ['announcementText', 'brandTitle', 'brandSubtitle', 'heroKicker', 'heroTitle', 'heroIntro', 'heroPrimaryButton', 'heroSecondaryButton', 'heroNote', 'heroVisualTitle', 'heroFloatingTitle', 'heroFloatingText']],
+    ['Бидний тухай ба үнэт зүйл', ['aboutTitle', 'aboutIntro', 'stat1Title', 'stat1Text', 'stat2Title', 'stat2Text', 'stat3Title', 'stat3Text', 'stat4Title', 'stat4Text', 'value1Title', 'value1Text', 'value2Title', 'value2Text', 'value3Title', 'value3Text']],
+    ['Хийсэн ажил ба арга хэмжээ', ['worksTitle', 'worksIntro', 'eventsTitle', 'eventsIntro']],
+    ['Гишүүнчлэл', ['joinTitle', 'joinIntro', 'joinBenefit1', 'joinBenefit2', 'joinBenefit3', 'formTitle', 'formIntro']],
+    ['Холбоо барих', ['contactTitle', 'contactIntro', 'address', 'contactPhone', 'contactSocial']]
+  ];
+
   function applyAppearance(settings) {
-    for (const n of editNodes) {
-      const k = n.dataset.edit, v = settings[k];
-      if (!v) continue;
-      if (logoKeys.includes(k)) { if (/^https:\/\//i.test(v)) n.src = v; }
-      else { n.textContent = v; n.style.whiteSpace = 'pre-line'; }
+    for (const node of editNodes) {
+      const key = node.dataset.edit;
+      const value = settings[key];
+      if (value == null || value === '') continue;
+      if (logoKeys.includes(key)) {
+        if (/^https:\/\//i.test(value)) node.src = value;
+        continue;
+      }
+      node.textContent = value;
+      node.style.whiteSpace = 'pre-line';
+      if (key === 'contactPhone' && node.tagName === 'A') {
+        const phone = String(value).replace(/[^\d+]/g, '');
+        node.href = phone ? `tel:${phone}` : '#contact';
+      }
     }
-    if (/^#[0-9a-f]{6}$/i.test(settings.color || '')) document.documentElement.style.setProperty('--custom-accent', settings.color);
-    if (/^#[0-9a-f]{6}$/i.test(settings.dark || '')) document.documentElement.style.setProperty('--custom-dark', settings.dark);
-    if (/^#[0-9a-f]{6}$/i.test(settings.color || '')) document.body.classList.add('custom-accent');
-    if (/^#[0-9a-f]{6}$/i.test(settings.dark || '')) document.body.classList.add('custom-dark');
+    if (/^#[0-9a-f]{6}$/i.test(settings.color || '')) {
+      document.documentElement.style.setProperty('--accent', settings.color);
+    }
+    if (/^#[0-9a-f]{6}$/i.test(settings.dark || '')) {
+      document.documentElement.style.setProperty('--forest', settings.dark);
+      document.documentElement.style.setProperty('--forest-deep', settings.dark);
+    }
   }
+
   async function loadAppearance() {
     if (!db) return;
-    const {data,error} = await db.from('site_settings').select('settings').eq('id',1).maybeSingle();
+    const { data, error } = await db.from('site_settings').select('settings').eq('id', 1).maybeSingle();
     if (!error && data) applyAppearance(data.settings || {});
   }
+
   async function renderAppearance() {
     const area = $('adminTabContent');
-    area.innerHTML = '<p>Загвар уншиж байна...</p>';
-    const {data,error} = await db.from('site_settings').select('settings').eq('id',1).maybeSingle();
-    if (error) { area.textContent = 'Загварын хүснэгт үүсээгүй байна. Шинэ migration SQL-ийг ажиллуулна уу. ' + error.message; return; }
+    area.innerHTML = '<p>Сайтын мэдээллийг уншиж байна...</p>';
+    const { data, error } = await db.from('site_settings').select('settings').eq('id', 1).maybeSingle();
+    if (error) {
+      area.innerHTML = `<div class="admin-hint">Сайтын тохиргоог уншиж чадсангүй. ${escapeHTML(error.message)}</div>`;
+      return;
+    }
     const settings = data?.settings || {};
-    area.innerHTML = `<form id="appearanceForm" class="editor-form"><h3>Сайтын загвар засах</h3><p>Өөрчлөлт хадгалахад нийтэд харагдана. Гарчигт шинэ мөр ашиглаж болно.</p>
-      ${[['Нүүр хуудас',['heroKicker','heroTitle','heroIntro','heroNote']],['Бидний тухай',['aboutTitle','aboutIntro','value1Title','value1Text','value2Title','value2Text','value3Title','value3Text']],['Ажил ба арга хэмжээ',['worksTitle','worksIntro','eventsTitle','eventsIntro']],['Гишүүнчлэл ба холбоо',['joinTitle','joinIntro','formTitle','formIntro','contactTitle','contactIntro','address']]].map(([name,keys],i)=>`<details class="appearance-group" ${i===0?'open':''}><summary>${name}</summary>${keys.map(k=>{const n=editNodes.find(x=>x.dataset.edit===k);return n?`<label>${escapeHTML(editLabels[k])}</label><textarea data-field="${k}" rows="2" maxlength="1500">${escapeHTML(settings[k] ?? n.innerText)}</textarea>`:''}).join('')}</details>`).join('')}
-      <details class="appearance-group" open><summary>Өнгө ба зураг</summary><label>Үндсэн тод өнгө</label><input type="color" id="accentColor" value="${escapeHTML(settings.color || '#d7f448')}"><label>Нүүрний бараан өнгө</label><input type="color" id="darkColor" value="${escapeHTML(settings.dark || '#073b34')}">
-      ${logoKeys.map(k=>`<label>${editLabels[k]} — зургийн холбоос</label><input data-field="${k}" type="url" value="${escapeHTML(settings[k] || '')}" placeholder="https://..."><label>Эсвэл зураг оруулах</label><input type="file" data-upload="${k}" accept="image/png,image/jpeg,image/webp">`).join('')}
-      </details><div class="appearance-actions"><button class="admin-action" type="submit" id="saveAppearance">Нийтлэх →</button><span>Нийтлэхэд бүх хүнд харагдана.</span></div><div id="appearanceMessage" role="status"></div></form>`;
-    $('appearanceForm').addEventListener('submit',async e=>{
-      e.preventDefault(); const btn=$('saveAppearance'), msg=$('appearanceMessage'); btn.disabled=true;
+    const fieldsFor = (key) => {
+      const node = editNodes.find((item) => item.dataset.edit === key);
+      if (!node) return '';
+      const rawValue = settings[key] ?? node.innerText ?? node.textContent ?? '';
+      const longText = /Intro|Text|Note|Title|address|announcementText/i.test(key) || String(rawValue).length > 65;
+      return `<label for="field-${key}">${escapeHTML(editLabels[key] || key)}</label>${longText
+        ? `<textarea id="field-${key}" data-field="${key}" rows="${String(rawValue).length > 100 ? 3 : 2}" maxlength="1500">${escapeHTML(rawValue)}</textarea>`
+        : `<input id="field-${key}" data-field="${key}" type="text" maxlength="180" value="${escapeHTML(rawValue)}">`}`;
+    };
+
+    area.innerHTML = `
+      <form id="appearanceForm" class="editor-form">
+        <div class="admin-topbar"><div><h3>Сайтын мэдээлэл, загвар засах</h3><p>Доорх талбаруудыг өөрчлөөд хадгалахад сайтад шууд нийтлэгдэнэ.</p></div><span class="admin-hint">Код бичих шаардлагагүй</span></div>
+        ${textGroups.map(([title, keys], index) => `
+          <details class="appearance-group" ${index === 0 ? 'open' : ''}>
+            <summary>${escapeHTML(title)}</summary>
+            ${keys.map(fieldsFor).join('')}
+          </details>`).join('')}
+        <details class="appearance-group" open>
+          <summary>Лого, зураг болон өнгө</summary>
+          <p class="appearance-help">Логоны файлыг JPG, PNG эсвэл WEBP хэлбэрээр оруулна. Нэг бүр нь 5 MB-аас бага байна.</p>
+          ${logoKeys.map((key) => {
+            const node = editNodes.find((item) => item.dataset.edit === key);
+            const src = settings[key] || node?.getAttribute('src') || '';
+            return `<label for="upload-${key}">${escapeHTML(editLabels[key])}</label>
+              <div class="logo-upload-row">${src ? `<img class="logo-preview" src="${escapeHTML(src)}" alt="Одоогийн лого">` : ''}
+              <input id="upload-${key}" type="file" data-upload="${key}" accept="image/png,image/jpeg,image/webp"></div>`;
+          }).join('')}
+          <div class="appearance-color-grid">
+            <div><label for="accentColor">Онцлох өнгө</label><input type="color" id="accentColor" value="${escapeHTML(settings.color || '#d9ef70')}"></div>
+            <div><label for="darkColor">Үндсэн ногоон өнгө</label><input type="color" id="darkColor" value="${escapeHTML(settings.dark || '#103f35')}"></div>
+          </div>
+        </details>
+        <div class="appearance-actions"><button class="admin-action" type="submit" id="saveAppearance">Өөрчлөлтийг хадгалах ↗</button><span>Хадгалсны дараа бүх хүнд харагдана.</span></div>
+        <div id="appearanceMessage" class="form-message" role="status" aria-live="polite"></div>
+      </form>`;
+
+    $('appearanceForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = $('saveAppearance');
+      const message = $('appearanceMessage');
+      button.disabled = true;
+      button.textContent = 'Хадгалж байна...';
+      message.textContent = '';
       try {
-        const next={...settings};
-        area.querySelectorAll('[data-field]').forEach(n=>{const v=n.value.trim(); if(v) next[n.dataset.field]=v; else delete next[n.dataset.field];});
-        next.color=$('accentColor').value; next.dark=$('darkColor').value;
-        for(const n of area.querySelectorAll('[data-upload]')) if(n.files[0]) next[n.dataset.upload]=await uploadImage(n.files[0]);
-        const {error}=await db.from('site_settings').upsert({id:1,settings:next}); if(error) throw error;
-        applyAppearance(next); msg.textContent='Нийтлэгдлээ. Сайтын загвар шинэчлэгдлээ.'; toast('Загвар хадгалагдлаа');
-      } catch(err){msg.textContent=err.message || 'Хадгалахад алдаа гарлаа.';} finally {btn.disabled=false;}
+        const next = { ...settings };
+        area.querySelectorAll('[data-field]').forEach((node) => {
+          const value = node.value.trim();
+          if (value) next[node.dataset.field] = value;
+          else delete next[node.dataset.field];
+        });
+        next.color = $('accentColor').value;
+        next.dark = $('darkColor').value;
+        for (const input of area.querySelectorAll('[data-upload]')) {
+          if (input.files?.[0]) next[input.dataset.upload] = await uploadImage(input.files[0]);
+        }
+        const { error: saveError } = await db.from('site_settings').upsert({ id: 1, settings: next });
+        if (saveError) throw saveError;
+        applyAppearance(next);
+        message.textContent = 'Амжилттай хадгаллаа. Сайтын мэдээлэл шинэчлэгдлээ.';
+        message.className = 'form-message success';
+        toast('Өөрчлөлтүүд хадгалагдлаа.');
+      } catch (saveFailure) {
+        console.error('Appearance save failed:', saveFailure);
+        message.textContent = saveFailure.message || 'Хадгалахад алдаа гарлаа. Дахин оролдоно уу.';
+        message.className = 'form-message error';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Өөрчлөлтийг хадгалах ↗';
+      }
     });
   }
 
