@@ -350,6 +350,29 @@
   };
   const editNodes = [...document.querySelectorAll('[data-edit]')];
   const logoKeys = ['brandLogo', 'heroPhoto', 'contactLogo'];
+
+  // Keep the logo area intentional even if the asset is missing from a deployment.
+  function bindLogoFallback(img) {
+    const parent = img.parentElement;
+    const showFallback = () => {
+      img.classList.add('image-failed');
+      let fallback = parent.querySelector('.logo-fallback');
+      if (!fallback) {
+        fallback = document.createElement('span');
+        fallback.className = 'logo-fallback';
+        fallback.textContent = 'ХАССУУРЬ САН';
+        parent.appendChild(fallback);
+      }
+    };
+    const clearFallback = () => {
+      img.classList.remove('image-failed');
+      parent.querySelector('.logo-fallback')?.remove();
+    };
+    img.addEventListener('error', showFallback);
+    img.addEventListener('load', clearFallback);
+    if (img.complete && img.naturalWidth === 0) showFallback();
+  }
+  document.querySelectorAll('img[data-edit="brandLogo"], img[data-edit="heroPhoto"], img[data-edit="contactLogo"]').forEach(bindLogoFallback);
   const textGroups = [
     ['Нүүр хуудас', ['announcementText', 'brandTitle', 'brandSubtitle', 'heroKicker', 'heroTitle', 'heroIntro', 'heroPrimaryButton', 'heroSecondaryButton', 'heroNote', 'heroVisualTitle', 'heroFloatingTitle', 'heroFloatingText']],
     ['Бидний тухай ба үнэт зүйл', ['aboutTitle', 'aboutIntro', 'stat1Title', 'stat1Text', 'stat2Title', 'stat2Text', 'stat3Title', 'stat3Text', 'stat4Title', 'stat4Text', 'value1Title', 'value1Text', 'value2Title', 'value2Text', 'value3Title', 'value3Text']],
