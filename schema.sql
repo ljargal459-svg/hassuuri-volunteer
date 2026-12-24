@@ -39,6 +39,7 @@ create table if not exists public.projects (
   happened_on date,
   location text,
   cover_url text,
+  gallery_urls jsonb not null default '[]'::jsonb constraint projects_gallery_urls_is_array check (jsonb_typeof(gallery_urls) = 'array'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

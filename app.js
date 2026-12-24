@@ -48,6 +48,7 @@
   let adminTab = 'appearance';
   let editing = null;
   let editingType = null;
+  let editingGalleryUrls = [];
   let toastTimer = null;
 
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -62,6 +63,17 @@
       year: 'numeric', month: 'long', day: 'numeric', ...options
     }).format(date);
   };
+
+  function getProjectImages(item) {
+    let gallery = item?.gallery_urls;
+    if (typeof gallery === 'string') {
+      try { gallery = JSON.parse(gallery); } catch (_) { gallery = []; }
+    }
+    if (!Array.isArray(gallery)) gallery = [];
+    const urls = gallery.filter((url) => typeof url === 'string' && url.trim());
+    if (item?.cover_url && !urls.includes(item.cover_url)) urls.unshift(item.cover_url);
+    return [...new Set(urls)];
+  }
 
   const toast = (message) => {
     const node = $('toast');
@@ -111,13 +123,17 @@
 
     $('workGrid').innerHTML = filtered.map((item) => {
       const date = item.happened_on ? formatDate(item.happened_on) : 'Сайн дурын үйл ажиллагаа';
-      const image = item.cover_url
-        ? `<img src="${escapeHTML(item.cover_url)}" alt="${escapeHTML(item.title)}" loading="lazy">`
-        : '<div class="photo-placeholder"><img src="/assets/logo.webp" alt="Хассуурь сан" loading="lazy"></div>';
-      return `<article class="work-card" role="button" tabindex="0" data-project="${escapeHTML(item.id)}" aria-label="${escapeHTML(item.title)} дэлгэрэнгүй үзэх">
-        <div class="work-photo">${image}<span class="work-tag">САЙН ДУРЫН АЖИЛ</span></div>
+      const images = getProjectImages(item);
+      const image = images.length
+        ? `<img src="${escapeHTML(images[0])}" alt="${escapeHTML(item.title)}" loading="lazy">`
+        : '<div class="photo-placeholder"><img src="assets/logo.webp" alt="Хассуурь сан" loading="lazy"></div>';
+      const albumBadge = images.length > 1
+        ? `<span class="work-album-count"><span aria-hidden="true">▧</span> ${images.length} зураг</span>`
+        : images.length === 1 ? '<span class="work-album-count"><span aria-hidden="true">▧</span> 1 зураг</span>' : '';
+      return `<article class="work-card" role="button" tabindex="0" data-project="${escapeHTML(item.id)}" aria-label="${escapeHTML(item.title)} цомгийг үзэх">
+        <div class="work-photo">${image}<span class="work-tag">САЙН ДУРЫН АЖИЛ</span>${albumBadge}<span class="work-gallery-open">Цомог үзэх ↗</span></div>
         <div class="work-body"><div class="work-date">${escapeHTML(date)}</div><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.description)}</p></div>
-        <div class="work-more"><span>ДЭЛГЭРЭНГҮЙ ҮЗЭХ</span><span>↗</span></div>
+        <div class="work-more"><span>ЗУРАГТ ЦОМОГ ҮЗЭХ</span><span>↗</span></div>
       </article>`;
     }).join('');
 
@@ -133,12 +149,48 @@
   function openProject(id) {
     const item = projects.find((x) => String(x.id) === String(id));
     if (!item) return;
-    const image = item.cover_url
-      ? `<div class="detail-cover"><img src="${escapeHTML(item.cover_url)}" alt="${escapeHTML(item.title)}"></div>`
-      : '<div class="detail-cover"><div class="photo-placeholder"><img src="/assets/logo.webp" alt="Хассуурь сан"></div></div>';
-    $('detailContent').innerHTML = `<div class="detail-content">${image}
+    const images = getProjectImages(item);
+    let activeIndex = 0;
+
+    const renderAlbum = () => {
+      if (!images.length) {
+        return `<div class="project-album-empty"><img src="assets/logo.webp" alt="Хассуурь сан"><span>Энэ ажилд зураг оруулаагүй байна.</span></div>`;
+      }
+      return `<div class="project-album" data-album-count="${images.length}">
+        <div class="project-album-main">
+          <img id="projectAlbumMain" src="${escapeHTML(images[0])}" alt="${escapeHTML(item.title)} — 1-р зураг">
+          ${images.length > 1 ? `<button class="album-arrow album-prev" type="button" aria-label="Өмнөх зураг">‹</button><button class="album-arrow album-next" type="button" aria-label="Дараагийн зураг">›</button>` : ''}
+          <span class="album-counter" id="projectAlbumCounter">1 / ${images.length}</span>
+        </div>
+        ${images.length > 1 ? `<div class="project-album-thumbs" aria-label="Зургийн жагсаалт">${images.map((url, index) => `<button type="button" class="album-thumb ${index === 0 ? 'active' : ''}" data-album-index="${index}" aria-label="${index + 1}-р зураг үзэх"><img src="${escapeHTML(url)}" alt=""></button>`).join('')}</div>` : ''}
+      </div>`;
+    };
+
+    $('detailContent').innerHTML = `<div class="detail-content project-detail-content">
+      ${renderAlbum()}
       <div class="detail-meta">${escapeHTML(item.happened_on ? formatDate(item.happened_on) : 'САЙН ДУРЫН КЛУБ')} ${item.location ? ` · ${escapeHTML(item.location)}` : ''}</div>
-      <h2>${escapeHTML(item.title)}</h2><p>${escapeHTML(item.description)}</p></div>`;
+      <h2>${escapeHTML(item.title)}</h2><p>${escapeHTML(item.description)}</p>
+      ${images.length ? `<div class="album-summary">${images.length} зурагтай цомог</div>` : ''}
+      </div>`;
+
+    const setImage = (index) => {
+      if (!images.length) return;
+      activeIndex = (index + images.length) % images.length;
+      const main = $('projectAlbumMain');
+      if (main) {
+        main.src = images[activeIndex];
+        main.alt = `${item.title} — ${activeIndex + 1}-р зураг`;
+      }
+      const counter = $('projectAlbumCounter');
+      if (counter) counter.textContent = `${activeIndex + 1} / ${images.length}`;
+      document.querySelectorAll('.album-thumb').forEach((thumb, i) => thumb.classList.toggle('active', i === activeIndex));
+    };
+
+    $('detailContent').querySelector('.album-prev')?.addEventListener('click', () => setImage(activeIndex - 1));
+    $('detailContent').querySelector('.album-next')?.addEventListener('click', () => setImage(activeIndex + 1));
+    $('detailContent').querySelectorAll('[data-album-index]').forEach((thumb) => {
+      thumb.addEventListener('click', () => setImage(Number(thumb.dataset.albumIndex)));
+    });
     showDialog('detailDialog');
   }
 
@@ -514,8 +566,8 @@
   }
 
   function renderProjectsTab(items) {
-    $('adminTabContent').innerHTML = `<div class="admin-topbar"><span class="admin-hint">Нүүр хуудсанд нийтэд харагдах ажлуудыг энд нэмнэ.</span><button class="admin-action" id="addProject">＋ Ажил нэмэх</button></div>
-      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>НЭР</th><th>ОГНОО</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => `<tr><td><b>${escapeHTML(x.title)}</b><br>${escapeHTML((x.description || '').slice(0, 110))}${(x.description || '').length > 110 ? '…' : ''}</td><td>${escapeHTML(x.happened_on || '—')}</td><td><div class="row-actions"><button class="admin-action secondary" data-edit-project="${escapeHTML(x.id)}">Засах</button><button class="admin-action danger" data-delete-project="${escapeHTML(x.id)}">Устгах</button></div></td></tr>`).join('') || '<tr><td colspan="3">Одоогоор ажил нэмээгүй.</td></tr>'}</tbody></table></div>`;
+    $('adminTabContent').innerHTML = `<div class="admin-topbar"><span class="admin-hint">Нэг ажилд олон зураг оруулж, зургийн цомог үүсгэнэ.</span><button class="admin-action" id="addProject">＋ Ажил нэмэх</button></div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>НЭР</th><th>ОГНОО</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => `<tr><td><b>${escapeHTML(x.title)}</b><br>${escapeHTML((x.description || '').slice(0, 110))}${(x.description || '').length > 110 ? '…' : ''}<br><small>${getProjectImages(x).length} зурагтай цомог</small></td><td>${escapeHTML(x.happened_on || '—')}</td><td><div class="row-actions"><button class="admin-action secondary" data-edit-project="${escapeHTML(x.id)}">Засах</button><button class="admin-action danger" data-delete-project="${escapeHTML(x.id)}">Устгах</button></div></td></tr>`).join('') || '<tr><td colspan="3">Одоогоор ажил нэмээгүй.</td></tr>'}</tbody></table></div>`;
     $('addProject').addEventListener('click', () => openEditor('project'));
     document.querySelectorAll('[data-edit-project]').forEach((b) => b.addEventListener('click', () => openEditor('project', items.find((x) => String(x.id) === b.dataset.editProject))));
     document.querySelectorAll('[data-delete-project]').forEach((b) => b.addEventListener('click', () => deleteRecord('projects', b.dataset.deleteProject, 'Ажлыг устгах уу?')));
@@ -545,18 +597,64 @@
     editing = item || null;
     const isProject = type === 'project';
     const heading = isProject ? 'Ажил' : 'Арга хэмжээ';
+    editingGalleryUrls = isProject && item ? getProjectImages(item) : [];
+
+    const renderExistingGallery = () => {
+      if (!editingGalleryUrls.length) return '<div class="gallery-empty-note">Одоогоор зураг нэмээгүй байна.</div>';
+      return `<div class="admin-gallery-grid">${editingGalleryUrls.map((url, index) => `<div class="admin-gallery-item"><img src="${escapeHTML(url)}" alt="${index + 1}-р зураг"><span>${index + 1}</span><button type="button" data-remove-gallery="${index}" aria-label="${index + 1}-р зургийг хасах">×</button></div>`).join('')}</div>`;
+    };
+
     $('adminTabContent').innerHTML = `<div class="editor-form"><div class="admin-topbar"><h3 style="margin:0;color:#073b34">${item ? 'Мэдээлэл засах' : `${heading} нэмэх`}</h3><button class="admin-action secondary" id="cancelEditor">Буцах</button></div>
       <form id="recordForm">
         <label for="recordTitle">${heading}ний нэр *</label><input id="recordTitle" required maxlength="140" value="${escapeHTML(item?.title || '')}">
         <label for="recordDescription">Тайлбар *</label><textarea id="recordDescription" required maxlength="${isProject ? 5000 : 3000}" rows="4">${escapeHTML(item?.description || '')}</textarea>
         <div class="editor-grid"><div><label for="recordDate">${isProject ? 'Хийгдсэн огноо' : 'Арга хэмжээний огноо *'}</label><input id="recordDate" type="date" ${isProject ? '' : 'required'} value="${escapeHTML(isProject ? (item?.happened_on || '') : (item?.event_date || ''))}"></div>
         <div><label for="recordLocation">Байршил</label><input id="recordLocation" maxlength="180" value="${escapeHTML(item?.location || '')}" placeholder="Байршил"></div></div>
-        ${isProject ? '' : `<label for="recordTime">Цаг</label><input id="recordTime" maxlength="50" value="${escapeHTML(item?.event_time || '')}" placeholder="Жишээ: 15:00">`}
-        <label for="recordPhoto">Зураг ${item?.cover_url ? '(шинэ зураг сонговол солигдоно)' : ''}</label><input id="recordPhoto" type="file" accept="image/jpeg,image/png,image/webp">
-        ${item?.cover_url ? `<p><a href="${escapeHTML(item.cover_url)}" target="_blank" rel="noopener" style="font-size:10px;color:#078568">Одоогийн зургийг үзэх ↗</a></p>` : ''}
+        ${isProject ? `<section class="project-gallery-editor"><div class="gallery-editor-heading"><div><h4>Зургийн цомог</h4><p>Нэг ажилд олон зураг зэрэг оруулж болно. Эхний зураг нүүр хуудсан дээр харагдана.</p></div><span class="gallery-total" id="galleryTotal">${editingGalleryUrls.length} зураг</span></div>
+          <label for="recordGalleryPhotos" class="gallery-upload-label">＋ Олон зураг сонгох</label><input id="recordGalleryPhotos" class="gallery-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <div id="existingGalleryWrap">${renderExistingGallery()}</div><div id="newGalleryPreview" class="admin-gallery-grid new-gallery-preview"></div>
+          <small class="gallery-upload-help">JPG, PNG, WEBP · Нэг зураг 5 MB хүртэл · Нэг удаад 20 зураг хүртэл</small>
+        </section>` : `<label for="recordPhoto">Зураг</label><input id="recordPhoto" type="file" accept="image/jpeg,image/png,image/webp">${item?.cover_url ? `<p><a href="${escapeHTML(item.cover_url)}" target="_blank" rel="noopener" style="font-size:12px;color:#078568">Одоогийн зургийг үзэх ↗</a></p>` : ''}`}
         <button type="submit" class="admin-action" id="saveRecord" style="margin-top:18px">Хадгалах →</button><div class="form-message" id="editorMessage"></div>
       </form></div>`;
+
     $('cancelEditor').addEventListener('click', renderAdminDashboard);
+    if (isProject) {
+      const galleryInput = $('recordGalleryPhotos');
+      galleryInput.addEventListener('change', () => {
+        const preview = $('newGalleryPreview');
+        preview.innerHTML = '';
+        const files = [...(galleryInput.files || [])];
+        if (files.length > 20) {
+          toast('Нэг удаад 20 хүртэл зураг сонгоно уу.');
+          galleryInput.value = '';
+          return;
+        }
+        for (const file of files) {
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+            toast('Зураг бүр JPG, PNG, WEBP төрөлтэй, 5 MB-аас бага байх ёстой.');
+            galleryInput.value = '';
+            preview.innerHTML = '';
+            return;
+          }
+          const url = URL.createObjectURL(file);
+          const thumb = document.createElement('div');
+          thumb.className = 'admin-gallery-item new';
+          thumb.innerHTML = `<img src="${url}" alt="Шинэ зураг"><span>ШИНЭ</span>`;
+          preview.appendChild(thumb);
+        }
+        const count = $('galleryTotal');
+        if (count) count.textContent = `${editingGalleryUrls.length + files.length} зураг`;
+      });
+      $('existingGalleryWrap').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-remove-gallery]');
+        if (!button) return;
+        const index = Number(button.dataset.removeGallery);
+        editingGalleryUrls.splice(index, 1);
+        $('existingGalleryWrap').innerHTML = renderExistingGallery();
+        $('galleryTotal').textContent = `${editingGalleryUrls.length + (galleryInput.files?.length || 0)} зураг`;
+      });
+    }
     $('recordForm').addEventListener('submit', saveRecord);
   }
 
@@ -564,7 +662,7 @@
     event.preventDefault();
     const button = $('saveRecord');
     const message = $('editorMessage');
-    button.disabled = true; button.textContent = 'Хадгалж байна...';
+    button.disabled = true; button.textContent = 'Зургуудыг хадгалж байна...';
     try {
       const isProject = editingType === 'project';
       const payload = {
@@ -572,20 +670,30 @@
         description: $('recordDescription').value.trim(),
         location: $('recordLocation').value.trim() || null
       };
-      if (isProject) payload.happened_on = $('recordDate').value || null;
-      else {
+      if (isProject) {
+        payload.happened_on = $('recordDate').value || null;
+        const files = [...($('recordGalleryPhotos')?.files || [])];
+        if (files.length > 20) throw new Error('Нэг ажилд 20 хүртэл зураг оруулна уу.');
+        for (const file of files) {
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Зөвхөн JPG, PNG, WEBP зураг оруулна уу.');
+          if (file.size > 5 * 1024 * 1024) throw new Error('Зургийн хэмжээ 5 MB-аас бага байна.');
+        }
+        const uploadedUrls = await Promise.all(files.map(uploadImage));
+        payload.gallery_urls = [...editingGalleryUrls, ...uploadedUrls];
+        payload.cover_url = payload.gallery_urls[0] || null;
+      } else {
         payload.event_date = $('recordDate').value;
         payload.event_time = $('recordTime').value.trim() || null;
+        const file = $('recordPhoto').files[0];
+        if (file) payload.cover_url = await uploadImage(file);
       }
-      const file = $('recordPhoto').files[0];
-      if (file) payload.cover_url = await uploadImage(file);
       const table = isProject ? 'projects' : 'events';
       const request = editing
         ? db.from(table).update(payload).eq('id', editing.id)
         : db.from(table).insert(payload);
       const { error } = await request;
       if (error) throw error;
-      toast('Мэдээлэл амжилттай хадгалагдлаа.');
+      toast(isProject ? 'Зургийн цомог амжилттай хадгалагдлаа.' : 'Мэдээлэл амжилттай хадгалагдлаа.');
       await loadPublicData();
       renderAdminDashboard();
     } catch (error) {
