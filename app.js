@@ -65,6 +65,33 @@
     }).format(date);
   };
 
+  const toDateTimeLocal = (value) => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  };
+
+  const fromDateTimeLocal = (value) => value ? new Date(value).toISOString() : null;
+
+  function getRegistrationState(item) {
+    if (!item.registration_enabled) return { open: false, label: 'Бүртгэл хаалттай' };
+    const now = Date.now();
+    if (item.registration_start_at && now < new Date(item.registration_start_at).getTime()) {
+      return { open: false, label: 'Бүртгэл удахгүй нээгдэнэ' };
+    }
+    if (item.registration_end_at && now > new Date(item.registration_end_at).getTime()) {
+      return { open: false, label: 'Бүртгэлийн хугацаа дууссан' };
+    }
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    if (item.event_date && item.event_date < today) return { open: false, label: 'Арга хэмжээ дууссан' };
+    const count = Number(item.registered_count || 0);
+    const capacity = item.capacity == null ? null : Number(item.capacity);
+    if (capacity !== null && count >= capacity) return { open: false, label: 'Суудал дүүрсэн' };
+    return { open: true, label: 'Бүртгүүлэх' };
+  }
+
   function getProjectImages(item) {
     let gallery = item?.gallery_urls;
     if (typeof gallery === 'string') {
@@ -199,17 +226,87 @@
     const sorted = [...events].sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)));
     $('eventCount').textContent = `${sorted.length} арга хэмжээ`;
     if (!sorted.length) {
-      $('eventList').innerHTML = '<div class="event-empty">Ойрын хугацаанд товлогдсон арга хэмжээ алга байна.</div>';
+      $('eventList').innerHTML = '<div class="event-empty">Одоогоор нийтэд зарласан арга хэмжээ алга байна. Шинэ мэдээлэл нэмэгдэхэд энд харагдана.</div>';
       return;
     }
     $('eventList').innerHTML = sorted.map((item) => {
       const dt = item.event_date ? new Date(`${item.event_date}T00:00:00`) : null;
       const day = dt && !Number.isNaN(dt.getTime()) ? dt.getDate() : '—';
       const month = dt && !Number.isNaN(dt.getTime()) ? new Intl.DateTimeFormat('mn-MN', { month: 'short' }).format(dt) : '';
-      return `<article class="event-row"><div class="event-datebox"><strong>${escapeHTML(day)}</strong><span>${escapeHTML(month)}<br>${escapeHTML(dt ? dt.getFullYear() : '')}</span></div>
-        <div class="event-info"><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.description)}</p></div>
-        <div class="event-location">${escapeHTML(item.event_time || '')}${item.event_time && item.location ? ' · ' : ''}${escapeHTML(item.location || '')}</div></article>`;
+      const registration = getRegistrationState(item);
+      const count = Number(item.registered_count || 0);
+      const places = item.capacity ? `${count} / ${Number(item.capacity)} хүн` : `${count} хүн бүртгүүлсэн`;
+      return `<article class="event-row">
+        <div class="event-datebox"><strong>${escapeHTML(day)}</strong><span>${escapeHTML(month)}<br>${escapeHTML(dt ? dt.getFullYear() : '')}</span></div>
+        <div class="event-info"><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.description)}</p><div class="event-meta-line">${item.event_time ? `<span>◷ ${escapeHTML(item.event_time)}</span>` : ''}${item.location ? `<span>⌖ ${escapeHTML(item.location)}</span>` : ''}</div></div>
+        <div class="event-register-area"><span class="event-registration-count">${escapeHTML(places)}</span><button type="button" class="event-register-button ${registration.open ? '' : 'is-closed'}" data-register-event="${escapeHTML(item.id)}" ${registration.open ? '' : 'disabled'}>${escapeHTML(registration.label)} ${registration.open ? '<span aria-hidden="true">↗</span>' : ''}</button></div>
+      </article>`;
     }).join('');
+    $('eventList').querySelectorAll('[data-register-event]').forEach((button) => {
+      if (!button.disabled) button.addEventListener('click', () => openEventRegistration(button.dataset.registerEvent));
+    });
+  }
+
+  function openEventRegistration(eventId) {
+    const item = events.find((event) => String(event.id) === String(eventId));
+    if (!item) return;
+    const state = getRegistrationState(item);
+    if (!state.open) { toast(state.label); return; }
+    $('registrationContent').innerHTML = `
+      <div class="registration-content">
+        <span class="section-eyebrow">ХАССУУРЬ САН · САЙН ДУРЫН КЛУБ</span>
+        <h2>Арга хэмжээнд <em>бүртгүүлэх</em></h2>
+        <p class="registration-intro">${escapeHTML(item.title)}</p>
+        <div class="registration-event-meta">${escapeHTML(formatDate(item.event_date))}${item.event_time ? ` · ${escapeHTML(item.event_time)}` : ''}${item.location ? ` · ${escapeHTML(item.location)}` : ''}</div>
+        <form id="eventRegistrationForm" class="event-registration-form">
+          <label for="registrationFullName">Овог, нэр <span>*</span></label><input id="registrationFullName" name="full_name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Овог, нэрээ оруулна уу">
+          <label for="registrationPhone">Холбоо барих утас <span>*</span></label><input id="registrationPhone" name="phone" required minlength="6" maxlength="30" type="tel" autocomplete="tel" placeholder="Жишээ: 9911 2233">
+          <label for="registrationEmail">И-мэйл хаяг <small>(заавал биш)</small></label><input id="registrationEmail" name="email" type="email" maxlength="120" autocomplete="email" placeholder="name@example.com">
+          <label for="registrationNote">Нэмэлт мэдээлэл <small>(заавал биш)</small></label><textarea id="registrationNote" name="note" rows="3" maxlength="500" placeholder="Тэмдэглэх зүйл байвал энд бичнэ үү."></textarea>
+          <p class="registration-privacy">Таны өгсөн мэдээллийг зөвхөн тухайн арга хэмжээний бүртгэл, холбоо барих зорилгоор ашиглана.</p>
+          <button class="admin-action" type="submit" id="submitEventRegistration">Бүртгэл илгээх <span>↗</span></button>
+          <div class="form-message" id="eventRegistrationMessage" role="status" aria-live="polite"></div>
+        </form>
+      </div>`;
+    $('eventRegistrationForm').addEventListener('submit', submitEventRegistration.bind(null, eventId));
+    showDialog('registrationDialog');
+  }
+
+  async function submitEventRegistration(eventId, event) {
+    event.preventDefault();
+    const button = $('submitEventRegistration');
+    const message = $('eventRegistrationMessage');
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const payload = {
+      event_id: eventId,
+      full_name: String(values.get('full_name') || '').trim(),
+      phone: String(values.get('phone') || '').trim(),
+      email: String(values.get('email') || '').trim() || null,
+      note: String(values.get('note') || '').trim() || null,
+      status: 'registered'
+    };
+    if (!db) { message.textContent = 'Онлайн бүртгэл түр ажиллахгүй байна. Та дараа дахин оролдоно уу.'; message.className = 'form-message error'; return; }
+    button.disabled = true;
+    button.textContent = 'Бүртгэлийг илгээж байна…';
+    message.textContent = '';
+    try {
+      const { error } = await db.from('event_registrations').insert(payload);
+      if (error) throw error;
+      $('registrationContent').innerHTML = `<div class="registration-success"><span class="registration-success-icon">✓</span><h2>Бүртгэл амжилттай илгээгдлээ.</h2><p><strong>${escapeHTML(payload.full_name)}</strong>, <em>${escapeHTML(events.find((item) => String(item.id) === String(eventId))?.title || 'арга хэмжээ')}</em>-д бүртгүүлсэнд баярлалаа.</p><p>Шаардлагатай тохиолдолд манай баг таны утсаар холбогдоно.</p><button type="button" class="admin-action" data-registration-done>Хаах</button></div>`;
+      $('registrationContent').querySelector('[data-registration-done]').addEventListener('click', () => closeDialog('registrationDialog'));
+      await loadPublicData();
+    } catch (error) {
+      console.error('Event registration failed:', error);
+      const friendly = String(error.message || '').includes('дүүрсэн') ? 'Оролцогчдын тоо дээд хязгаарт хүрсэн байна.'
+        : String(error.message || '').includes('нээгдээгүй') ? 'Энэ арга хэмжээний бүртгэл нээгдээгүй байна.'
+        : String(error.message || '').includes('хугацаа') ? 'Бүртгэлийн хугацаа дууссан байна.'
+        : error.message || 'Бүртгэл илгээхэд алдаа гарлаа. Дахин оролдоно уу.';
+      message.textContent = friendly;
+      message.className = 'form-message error';
+    } finally {
+      if ($('submitEventRegistration')) { $('submitEventRegistration').disabled = false; $('submitEventRegistration').textContent = 'Бүртгэл илгээх ↗'; }
+    }
   }
 
   async function loadPublicData() {
@@ -313,9 +410,9 @@
   }
 
   function renderLogin() {
-    $('adminContent').innerHTML = `<div class="admin-content"><div class="section-kicker">SECURE AREA / ADMIN</div><h2>Админ нэвтрэх</h2><p>Сайтын мэдээлэл, гишүүнчлэлийн хүсэлтийг удирдах эрхтэй ажилтан нэвтэрнэ.</p>
+    $('adminContent').innerHTML = `<div class="admin-content"><div class="section-kicker">УДИРДЛАГЫН НЭВТРЭЛТ</div><h2>Удирдлагын хэсэгт нэвтрэх</h2><p>Энэ хэсэгт зөвхөн эрх бүхий ажилтан нэвтэрч, сайт болон бүртгэлүүдийг удирдана.</p>
       <form class="admin-form" id="loginForm"><label for="adminEmail">И-мэйл</label><input id="adminEmail" type="email" autocomplete="username" required placeholder="admin@email.com"><label for="adminPassword">Нууц үг</label><input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Нууц үг"><button class="admin-action" type="submit" style="width:100%;margin-top:19px">Нэвтрэх →</button><div class="form-message" id="loginMessage" role="status"></div></form>
-      <div class="admin-hint">Админ бүртгэлийг Supabase Authentication хэсэгт зөвшөөрөгдсөн хүн үүсгээд, schema.sql зааврын дагуу admin_users хүснэгтэд нэмнэ. Нийтийн хэрэглэгч өөрөө админ эрх авах боломжгүй.</div></div>`;
+      <div class="admin-hint">Удирдлагын эрхийг зөвхөн системийн хариуцсан ажилтан олгоно. Нийтийн хэрэглэгч өөрөө энэ эрхийг үүсгэх боломжгүй.</div></div>`;
     $('loginForm').addEventListener('submit', loginAdmin);
   }
 
@@ -323,7 +420,7 @@
     event.preventDefault();
     const button = event.currentTarget.querySelector('button[type="submit"]');
     const message = $('loginMessage');
-    button.disabled = true; message.textContent = 'Шалгаж байна...';
+    button.disabled = true; message.textContent = 'Нэвтрэлтийг шалгаж байна…';
     try {
       const { data, error } = await db.auth.signInWithPassword({
         email: $('adminEmail').value.trim(),
@@ -334,9 +431,9 @@
       isAdmin = await checkAdmin();
       if (!isAdmin) {
         await db.auth.signOut(); currentUser = null;
-        throw new Error('Энэ хэрэглэгчид админ эрх олгогдоогүй байна.');
+        throw new Error('Энэ бүртгэлд удирдлагын эрх олгогдоогүй байна.');
       }
-      toast('Амжилттай нэвтэрлээ.');
+      toast('Та амжилттай нэвтэрлээ.');
       renderAdminDashboard();
     } catch (error) {
       message.textContent = error.message || 'Нэвтрэхэд алдаа гарлаа.';
@@ -349,7 +446,7 @@
   async function openAdmin() {
     showDialog('adminDialog');
     if (!db) {
-      $('adminContent').innerHTML = `<div class="admin-content"><div class="section-kicker">ADMIN SETUP</div><h2>Админ хэсэг</h2><p>Админ нэвтрэлт болон онлайн удирдлага идэвхжээгүй байна.</p><div class="admin-hint">Эхлээд Supabase төсөл үүсгэж, config.js файлд Project URL болон publishable key оруулан schema.sql файлыг SQL Editor дээр ажиллуулна. Дараа нь эхний админ хэрэглэгчийг үүсгэж UUID-г admin_users хүснэгтэд нэмнэ.</div></div>`;
+      $('adminContent').innerHTML = `<div class="admin-content"><div class="section-kicker">САЙТЫН УДИРДЛАГА</div><h2>Удирдлагын хэсэг</h2><p>Онлайн удирдлагын холболт одоогоор тохируулагдаагүй байна.</p><div class="admin-hint">Эхлээд Supabase төслийн тохиргоог холбож, өгөгдлийн сангийн SQL зааврыг ажиллуулна. Дараа нь эрх бүхий ажилтны бүртгэлд удирдлагын эрх олгоно.</div></div>`;
       return;
     }
     if (currentUser && isAdmin) renderAdminDashboard();
@@ -359,25 +456,27 @@
   $('adminOpen').addEventListener('click', openAdmin);
 
   async function refreshAdminData() {
-    const [appResult, projectResult, eventResult] = await Promise.all([
+    const [appResult, projectResult, eventResult, registrationResult] = await Promise.all([
       db.from('member_applications').select('*').order('created_at', { ascending: false }),
       db.from('projects').select('*').order('created_at', { ascending: false }),
-      db.from('events').select('*').order('event_date', { ascending: true })
+      db.from('events').select('*').order('event_date', { ascending: true }),
+      db.from('event_registrations').select('id,event_id,full_name,phone,email,note,status,created_at').order('created_at', { ascending: false })
     ]);
     if (appResult.error) throw appResult.error;
     if (projectResult.error) throw projectResult.error;
     if (eventResult.error) throw eventResult.error;
-    return { applications: appResult.data || [], projects: projectResult.data || [], events: eventResult.data || [] };
+    if (registrationResult.error) throw registrationResult.error;
+    return { applications: appResult.data || [], projects: projectResult.data || [], events: eventResult.data || [], registrations: registrationResult.data || [] };
   }
 
   async function renderAdminDashboard() {
-    $('adminContent').innerHTML = '<div class="admin-content">Удирдлагын мэдээлэл уншиж байна...</div>';
+    $('adminContent').innerHTML = '<div class="admin-content">Удирдлагын мэдээллийг ачаалж байна…</div>';
     try {
       const data = await refreshAdminData();
       const pendingCount = data.applications.filter((x) => x.status === 'pending').length;
       $('adminContent').innerHTML = `<div class="admin-content">
-        <div class="admin-topbar"><div><div class="section-kicker">ADMIN DASHBOARD</div><h2>Сайтын удирдлага</h2><p style="margin:4px 0 0">${escapeHTML(currentUser.email || '')}</p></div><button class="admin-action secondary" id="adminLogout">Гарах ↗</button></div>
-        <div class="admin-tabs"><button data-tab="appearance" class="${adminTab === 'appearance' ? 'active' : ''}">Сайтын загвар</button><button data-tab="membershipForm" class="${adminTab === 'membershipForm' ? 'active' : ''}">Бүртгэлийн маягт</button><button data-tab="applications" class="${adminTab === 'applications' ? 'active' : ''}">Гишүүний хүсэлт (${pendingCount})</button><button data-tab="projects" class="${adminTab === 'projects' ? 'active' : ''}">Хийсэн ажил (${data.projects.length})</button><button data-tab="events" class="${adminTab === 'events' ? 'active' : ''}">Арга хэмжээ (${data.events.length})</button></div>
+        <div class="admin-topbar"><div><div class="section-kicker">УДИРДЛАГЫН САМБАР</div><h2>Удирдлагын самбар</h2><p style="margin:4px 0 0">${escapeHTML(currentUser.email || '')}</p></div><button class="admin-action secondary" id="adminLogout">Гарах ↗</button></div>
+        <div class="admin-tabs"><button data-tab="appearance" class="${adminTab === 'appearance' ? 'active' : ''}">Сайтын мэдээлэл</button><button data-tab="membershipForm" class="${adminTab === 'membershipForm' ? 'active' : ''}">Гишүүний маягт</button><button data-tab="applications" class="${adminTab === 'applications' ? 'active' : ''}">Элсэх хүсэлт (${pendingCount})</button><button data-tab="projects" class="${adminTab === 'projects' ? 'active' : ''}">Хийсэн ажил (${data.projects.length})</button><button data-tab="events" class="${adminTab === 'events' ? 'active' : ''}">Арга хэмжээ (${data.events.length})</button><button data-tab="eventRegistrations" class="${adminTab === 'eventRegistrations' ? 'active' : ''}">Оролцогчдын бүртгэл (${data.registrations.filter((x) => x.status === 'registered').length})</button></div>
         <div id="adminTabContent"></div></div>`;
       $('adminLogout').addEventListener('click', async () => {
         await db.auth.signOut(); currentUser = null; isAdmin = false; renderLogin(); toast('Системээс гарлаа.');
@@ -390,9 +489,10 @@
       if (adminTab === 'applications') renderApplicationsTab(data.applications);
       if (adminTab === 'projects') renderProjectsTab(data.projects);
       if (adminTab === 'events') renderEventsTab(data.events);
+      if (adminTab === 'eventRegistrations') renderEventRegistrationsTab(data.registrations, data.events);
     } catch (error) {
       console.error('Admin dashboard failed:', error);
-      $('adminContent').innerHTML = `<div class="admin-content"><h2>Мэдээлэл уншиж чадсангүй</h2><p>${escapeHTML(error.message || 'Алдаа гарлаа')}</p><button class="admin-action" id="adminRetry">Дахин оролдох</button></div>`;
+      $('adminContent').innerHTML = `<div class="admin-content"><h2>Мэдээллийг ачаалж чадсангүй</h2><p>${escapeHTML(error.message || 'Алдаа гарлаа')}</p><button class="admin-action" id="adminRetry">Дахин оролдох</button></div>`;
       $('adminRetry').addEventListener('click', renderAdminDashboard);
     }
   }
@@ -401,9 +501,9 @@
     { id: 'full_name', key: 'full_name', label: 'Овог, нэр', type: 'text', placeholder: 'Овог, нэрээ оруулна уу', required: true, visible: true, maxLength: 100 },
     { id: 'phone', key: 'phone', label: 'Утасны дугаар', type: 'tel', placeholder: '9900 0000', required: true, visible: true, maxLength: 30 },
     { id: 'email', key: 'email', label: 'И-мэйл хаяг', type: 'email', placeholder: 'name@email.com', required: false, visible: true, maxLength: 120 },
-    { id: 'school', key: 'school', label: 'Сургууль / байгууллага', type: 'text', placeholder: 'Сургууль, байгууллагаа бичнэ үү', required: false, visible: true, maxLength: 120 },
+    { id: 'school', key: 'school', label: 'Сургууль / байгууллага', type: 'text', placeholder: 'Сургууль эсвэл байгууллагынхаа нэрийг бичнэ үү', required: false, visible: true, maxLength: 120 },
     { id: 'interest', key: 'interest', label: 'Оролцох сонирхол', type: 'select', placeholder: 'Сонголтоо хийнэ үү', required: false, visible: true, options: ['Ерөнхий сайн дурын ажил', 'Хүүхэд, залуусын үйл ажиллагаа', 'Ном, боловсролын төсөл', 'Байгаль орчин, тохижилт', 'Арга хэмжээ зохион байгуулах', 'Бусад'] },
-    { id: 'message', key: 'message', label: 'Нэмэлт мэдээлэл', type: 'textarea', placeholder: 'Оролцох хүсэл, сонирхлоо бичнэ үү...', required: false, visible: true, maxLength: 600 }
+    { id: 'message', key: 'message', label: 'Нэмэлт мэдээлэл', type: 'textarea', placeholder: 'Ямар ажилд оролцох хүсэлтэй байгаагаа бичнэ үү.', required: false, visible: true, maxLength: 600 }
   ];
   const memberFieldTypes = ['text', 'tel', 'email', 'number', 'date', 'select', 'textarea'];
 
@@ -427,8 +527,8 @@
     });
     return {
       fields,
-      consentText: String(saved.consentText || 'Миний оруулсан мэдээллийг гишүүнчлэлийн хүсэлтийг шийдвэрлэхэд ашиглахыг зөвшөөрч байна.').slice(0, 500),
-      successMessage: String(saved.successMessage || 'Таны хүсэлт амжилттай бүртгэгдлээ. Манай баг тантай холбогдоно.').slice(0, 500),
+      consentText: String(saved.consentText || 'Миний оруулсан мэдээллийг гишүүнээр элсэх хүсэлтийг хянах, надтай холбогдоход ашиглахыг зөвшөөрч байна.').slice(0, 500),
+      successMessage: String(saved.successMessage || 'Таны хүсэлтийг амжилттай хүлээн авлаа. Манай баг бүртгэлийг хянаад тантай холбогдоно.').slice(0, 500),
       submitLabel: String(saved.submitLabel || 'Хүсэлт илгээх').slice(0, 60)
     };
   }
@@ -503,13 +603,13 @@
     });
 
     area.innerHTML = `<form id="membershipBuilderForm" class="editor-form membership-builder-form">
-      <div class="admin-topbar"><div><h3>Гишүүнээр бүртгүүлэх маягт</h3><p>Энэ хэсгийг өөрчлөхөд бусад хуудас, цэс, зураг, цомогт нөлөөлөхгүй.</p></div><span class="admin-hint">Код бичихгүйгээр засах</span></div>
-      <div class="membership-builder-intro"><b>Маягтаа өөрийн хэрэгцээнд тохируул.</b><span>Асуултын нэр, талбарын төрөл, заавал бөглөх эсэх, дараалал, сонголтуудыг удирдаж болно. Шинэ талбарын хариулт бүртгэлтэй хамт хадгалагдана.</span></div>
+      <div class="admin-topbar"><div><h3>Гишүүнээр элсэх маягт</h3><p>Энэ хэсгийг өөрчлөхөд бусад хуудас, цэс, зураг, цомогт нөлөөлөхгүй.</p></div><span class="admin-hint">Код өөрчлөхгүйгээр засах</span></div>
+      <div class="membership-builder-intro"><b>Бүртгэлийн маягтаа өөрийн хэрэгцээнд тохируулаарай.</b><span>Асуултын нэр, хэлбэр, заавал бөглөх эсэх, дараалал болон сонголтуудыг өөрчилж болно. Шинэ асуултын хариулт гишүүний хүсэлттэй хамт хадгалагдана.</span></div>
       <div class="member-builder-topfields">
         <div><label for="builderFormTitle">Бүртгэлийн гарчиг</label><input id="builderFormTitle" maxlength="180" value="${escapeHTML(settings.formTitle || 'Гишүүнээр элсэх бүртгэл')}"></div>
         <div><label for="builderFormIntro">Тайлбар</label><textarea id="builderFormIntro" rows="2" maxlength="1000">${escapeHTML(settings.formIntro || 'Мэдээллээ оруулаад хүсэлтээ илгээнэ үү.')}</textarea></div>
       </div>
-      <div class="admin-topbar member-builder-title"><div><h3>Бүртгэлийн асуултууд</h3><p>Талбаруудыг дээш/доош зөөж дарааллыг солино.</p></div><button class="admin-action" type="button" id="addMemberField">＋ Талбар нэмэх</button></div>
+      <div class="admin-topbar member-builder-title"><div><h3>Бүртгэлийн асуултууд</h3><p>Асуултуудын дарааллыг дээш, доош зөөж өөрчилнө.</p></div><button class="admin-action" type="button" id="addMemberField">＋ Талбар нэмэх</button></div>
       <div id="membershipFields" class="membership-fields-list"></div>
       <div class="member-builder-bottomfields">
         <div><label for="builderConsent">Мэдээлэл ашиглах зөвшөөрлийн текст</label><textarea id="builderConsent" rows="3" maxlength="500">${escapeHTML(config.consentText)}</textarea><small>Зөвшөөрөл заавал тэмдэглэгдэхээр хэвээр байна.</small></div>
@@ -523,7 +623,7 @@
     drawFields();
     $('addMemberField').addEventListener('click', () => {
       fields = collectFields();
-      if (fields.length >= 20) { toast('Нэг маягтад 20 хүртэл талбар нэмж болно.'); return; }
+      if (fields.length >= 20) { toast('Нэг маягтад 20 хүртэл асуулт нэмэх боломжтой.'); return; }
       fields.push({ id: `custom_${Date.now()}`, key: null, label: 'Шинэ асуулт', type: 'text', placeholder: '', required: false, visible: true, maxLength: 500, options: [] });
       drawFields();
     });
@@ -570,7 +670,7 @@
         if (saveError) throw saveError;
         siteSettings = updated;
         applyAppearance(updated);
-        message.textContent = 'Бүртгэлийн маягт амжилттай хадгалагдлаа.';
+        message.textContent = 'Гишүүний бүртгэлийн маягт амжилттай хадгалагдлаа.';
         message.className = 'form-message success';
         toast('Бүртгэлийн маягт шинэчлэгдлээ.');
       } catch (saveError) {
@@ -703,7 +803,7 @@
 
     area.innerHTML = `
       <form id="appearanceForm" class="editor-form">
-        <div class="admin-topbar"><div><h3>Сайтын мэдээлэл, загвар засах</h3><p>Доорх талбаруудыг өөрчлөөд хадгалахад сайтад шууд нийтлэгдэнэ.</p></div><span class="admin-hint">Код бичих шаардлагагүй</span></div>
+        <div class="admin-topbar"><div><h3>Сайтын мэдээлэл, загварыг засах</h3><p>Өөрчилсөн мэдээллээ хадгалмагц сайтын нүүр хуудсанд шинэчлэгдэнэ.</p></div><span class="admin-hint">Код бичих шаардлагагүй</span></div>
         ${textGroups.map(([title, keys], index) => `
           <details class="appearance-group" ${index === 0 ? 'open' : ''}>
             <summary>${escapeHTML(title)}</summary>
@@ -724,7 +824,7 @@
             <div><label for="darkColor">Үндсэн ногоон өнгө</label><input type="color" id="darkColor" value="${escapeHTML(settings.dark || '#103f35')}"></div>
           </div>
         </details>
-        <div class="appearance-actions"><button class="admin-action" type="submit" id="saveAppearance">Өөрчлөлтийг хадгалах ↗</button><span>Хадгалсны дараа бүх хүнд харагдана.</span></div>
+        <div class="appearance-actions"><button class="admin-action" type="submit" id="saveAppearance">Өөрчлөлтийг хадгалах ↗</button><span>Хадгалсны дараа шинэ мэдээлэл сайтад нийтлэгдэнэ.</span></div>
         <div id="appearanceMessage" class="form-message" role="status" aria-live="polite"></div>
       </form>`;
 
@@ -766,7 +866,7 @@
 
   function renderApplicationsTab(items) {
     if (!items.length) {
-      $('adminTabContent').innerHTML = '<div class="empty-state">Одоогоор гишүүнчлэлийн хүсэлт ирээгүй байна.</div>';
+      $('adminTabContent').innerHTML = '<div class="empty-state">Одоогоор гишүүнээр элсэх хүсэлт ирээгүй байна.</div>';
       return;
     }
     $('adminTabContent').innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ОГНОО</th><th>ГИШҮҮН</th><th>СОНИРХОЛ</th><th>ТӨЛӨВ</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => {
@@ -785,19 +885,83 @@
   }
 
   function renderProjectsTab(items) {
-    $('adminTabContent').innerHTML = `<div class="admin-topbar"><span class="admin-hint">Нэг ажилд олон зураг оруулж, зургийн цомог үүсгэнэ.</span><button class="admin-action" id="addProject">＋ Ажил нэмэх</button></div>
-      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>НЭР</th><th>ОГНОО</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => `<tr><td><b>${escapeHTML(x.title)}</b><br>${escapeHTML((x.description || '').slice(0, 110))}${(x.description || '').length > 110 ? '…' : ''}<br><small>${getProjectImages(x).length} зурагтай цомог</small></td><td>${escapeHTML(x.happened_on || '—')}</td><td><div class="row-actions"><button class="admin-action secondary" data-edit-project="${escapeHTML(x.id)}">Засах</button><button class="admin-action danger" data-delete-project="${escapeHTML(x.id)}">Устгах</button></div></td></tr>`).join('') || '<tr><td colspan="3">Одоогоор ажил нэмээгүй.</td></tr>'}</tbody></table></div>`;
+    $('adminTabContent').innerHTML = `<div class="admin-topbar"><span class="admin-hint">Нэг ажлын хүрээнд олон зураг оруулж, цомог үүсгэх боломжтой.</span><button class="admin-action" id="addProject">＋ Ажил нэмэх</button></div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>НЭР</th><th>ОГНОО</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => `<tr><td><b>${escapeHTML(x.title)}</b><br>${escapeHTML((x.description || '').slice(0, 110))}${(x.description || '').length > 110 ? '…' : ''}<br><small>${getProjectImages(x).length} зурагтай цомог</small></td><td>${escapeHTML(x.happened_on || '—')}</td><td><div class="row-actions"><button class="admin-action secondary" data-edit-project="${escapeHTML(x.id)}">Засах</button><button class="admin-action danger" data-delete-project="${escapeHTML(x.id)}">Устгах</button></div></td></tr>`).join('') || '<tr><td colspan="3">Одоогоор хийсэн ажил нэмээгүй байна.</td></tr>'}</tbody></table></div>`;
     $('addProject').addEventListener('click', () => openEditor('project'));
     document.querySelectorAll('[data-edit-project]').forEach((b) => b.addEventListener('click', () => openEditor('project', items.find((x) => String(x.id) === b.dataset.editProject))));
     document.querySelectorAll('[data-delete-project]').forEach((b) => b.addEventListener('click', () => deleteRecord('projects', b.dataset.deleteProject, 'Ажлыг устгах уу?')));
   }
 
   function renderEventsTab(items) {
-    $('adminTabContent').innerHTML = `<div class="admin-topbar"><span class="admin-hint">Нүүр хуудсанд харагдах ирэх арга хэмжээ.</span><button class="admin-action" id="addEvent">＋ Арга хэмжээ нэмэх</button></div>
-      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>НЭР</th><th>ОГНОО</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => `<tr><td><b>${escapeHTML(x.title)}</b><br>${escapeHTML((x.description || '').slice(0, 100))}</td><td>${escapeHTML(x.event_date || '—')} ${escapeHTML(x.event_time || '')}</td><td><div class="row-actions"><button class="admin-action secondary" data-edit-event="${escapeHTML(x.id)}">Засах</button><button class="admin-action danger" data-delete-event="${escapeHTML(x.id)}">Устгах</button></div></td></tr>`).join('') || '<tr><td colspan="3">Одоогоор арга хэмжээ нэмээгүй.</td></tr>'}</tbody></table></div>`;
+    $('adminTabContent').innerHTML = `<div class="admin-topbar"><div><h3>Арга хэмжээний жагсаалт</h3><p>Шинэ арга хэмжээ нэмэх, мэдээлэл засах, онлайн бүртгэлийг нээх эсвэл хаах боломжтой.</p></div><button class="admin-action" id="addEvent">＋ Арга хэмжээ нэмэх</button></div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>АРГА ХЭМЖЭЭ</th><th>ОГНОО, БАЙРШИЛ</th><th>БҮРТГЭЛ</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => {
+        const count = Number(x.registered_count || 0);
+        const capacity = x.capacity ? `${count} / ${Number(x.capacity)}` : `${count} хүн`;
+        const active = getRegistrationState(x).open;
+        return `<tr><td><b>${escapeHTML(x.title)}</b><br>${escapeHTML((x.description || '').slice(0, 100))}</td><td>${escapeHTML(formatDate(x.event_date))}<br>${escapeHTML(x.event_time || '')}${x.location ? ` · ${escapeHTML(x.location)}` : ''}</td><td><span class="status ${x.registration_enabled ? 'approved' : ''}">${x.registration_enabled ? (active ? 'Нээлттэй' : escapeHTML(getRegistrationState(x).label)) : 'Хаалттай'}</span><br><small>${escapeHTML(capacity)}${x.capacity ? ' суудал' : ' бүртгэл'}</small></td><td><div class="row-actions"><button class="admin-action secondary" data-edit-event="${escapeHTML(x.id)}">Засах</button><button class="admin-action danger" data-delete-event="${escapeHTML(x.id)}">Устгах</button></div></td></tr>`;
+      }).join('') || '<tr><td colspan="4">Одоогоор арга хэмжээ нэмээгүй байна.</td></tr>'}</tbody></table></div>`;
     $('addEvent').addEventListener('click', () => openEditor('event'));
     document.querySelectorAll('[data-edit-event]').forEach((b) => b.addEventListener('click', () => openEditor('event', items.find((x) => String(x.id) === b.dataset.editEvent))));
-    document.querySelectorAll('[data-delete-event]').forEach((b) => b.addEventListener('click', () => deleteRecord('events', b.dataset.deleteEvent, 'Арга хэмжээг устгах уу?')));
+    document.querySelectorAll('[data-delete-event]').forEach((b) => b.addEventListener('click', () => deleteRecord('events', b.dataset.deleteEvent, 'Энэ арга хэмжээг устгах уу? Холбогдсон бүртгэлүүдэд нөлөөлж болзошгүй.')));
+  }
+
+  function renderEventRegistrationsTab(registrations, eventItems) {
+    const activeCount = registrations.filter((item) => item.status === 'registered').length;
+    const cancelledCount = registrations.length - activeCount;
+    const options = ['<option value="all">Бүх арга хэмжээ</option>', ...eventItems.map((item) => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.title)}</option>`) ].join('');
+    $('adminTabContent').innerHTML = `
+      <div class="admin-topbar event-reg-heading"><div><h3>Арга хэмжээний оролцогчид</h3><p>Бүртгүүлсэн хүмүүсийн мэдээллийг шалгаж, бүртгэлийн төлөвийг удирдана.</p></div><button type="button" class="admin-action secondary" id="exportEventRegistrations">↓ CSV татах</button></div>
+      <div class="event-reg-stats"><article><small>ИДЭВХТЭЙ БҮРТГЭЛ</small><strong>${activeCount}</strong><span>оролцогч</span></article><article><small>ЦУЦАЛСАН БҮРТГЭЛ</small><strong>${cancelledCount}</strong><span>бүртгэл</span></article><article><small>НИЙТ БҮРТГЭЛ</small><strong>${registrations.length}</strong><span>мэдээлэл</span></article></div>
+      <div class="event-reg-filters"><label for="registrationEventFilter">Арга хэмжээгээр шүүх</label><select id="registrationEventFilter">${options}</select><label for="registrationSearch">Оролцогч хайх</label><input type="search" id="registrationSearch" placeholder="Нэр, утас, и-мэйлээр хайх…"></div>
+      <div class="admin-table-wrap"><table class="admin-table event-registrations-table"><thead><tr><th>АРГА ХЭМЖЭЭ</th><th>ОРОЛЦОГЧ</th><th>ХОЛБОО БАРИХ</th><th>БҮРТГҮҮЛСЭН</th><th>ТӨЛӨВ</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody id="eventRegistrationRows"></tbody></table></div>
+      <p class="event-reg-footnote">Оролцогчдын хувийн мэдээллийг зөвхөн бүртгэл зохион байгуулах зорилгоор ашиглана.</p>`;
+    const renderRows = () => {
+      const eventFilter = $('registrationEventFilter').value;
+      const query = $('registrationSearch').value.trim().toLocaleLowerCase('mn-MN');
+      const filtered = registrations.filter((item) => {
+        const event = eventItems.find((entry) => String(entry.id) === String(item.event_id));
+        const matchesEvent = eventFilter === 'all' || String(item.event_id) === eventFilter;
+        const haystack = `${event?.title || ''} ${item.full_name || ''} ${item.phone || ''} ${item.email || ''}`.toLocaleLowerCase('mn-MN');
+        return matchesEvent && haystack.includes(query);
+      });
+      $('eventRegistrationRows').innerHTML = filtered.map((item) => {
+        const event = eventItems.find((entry) => String(entry.id) === String(item.event_id));
+        const active = item.status === 'registered';
+        return `<tr><td><b>${escapeHTML(event?.title || 'Устгасан арга хэмжээ')}</b><br><small>${escapeHTML(event?.event_date ? formatDate(event.event_date) : '')}</small></td><td><b>${escapeHTML(item.full_name)}</b>${item.note ? `<br><small>${escapeHTML(item.note)}</small>` : ''}</td><td>${escapeHTML(item.phone)}${item.email ? `<br>${escapeHTML(item.email)}` : ''}</td><td>${escapeHTML(new Date(item.created_at).toLocaleString('mn-MN'))}</td><td><span class="status ${active ? 'approved' : 'rejected'}">${active ? 'Бүртгэлтэй' : 'Цуцалсан'}</span></td><td><button type="button" class="admin-action ${active ? 'danger' : 'secondary'}" data-registration-status="${escapeHTML(item.id)}" data-next-status="${active ? 'cancelled' : 'registered'}">${active ? 'Цуцлах' : 'Сэргээх'}</button></td></tr>`;
+      }).join('') || '<tr><td colspan="6">Тохирох бүртгэл олдсонгүй.</td></tr>';
+      $('eventRegistrationRows').querySelectorAll('[data-registration-status]').forEach((button) => button.addEventListener('click', async () => {
+        const target = registrations.find((entry) => String(entry.id) === button.dataset.registrationStatus);
+        if (!target) return;
+        const next = button.dataset.nextStatus;
+        if (!window.confirm(next === 'cancelled' ? `${target.full_name}-ийн бүртгэлийг цуцлах уу?` : `${target.full_name}-ийн бүртгэлийг сэргээх үү?`)) return;
+        button.disabled = true;
+        const { error } = await db.from('event_registrations').update({ status: next }).eq('id', target.id);
+        if (error) { toast(error.message || 'Бүртгэлийн төлөв өөрчилж чадсангүй.'); button.disabled = false; return; }
+        toast(next === 'cancelled' ? 'Бүртгэлийг цуцаллаа.' : 'Бүртгэлийг сэргээлээ.');
+        renderAdminDashboard();
+      }));
+    };
+    $('registrationEventFilter').addEventListener('change', renderRows);
+    $('registrationSearch').addEventListener('input', renderRows);
+    $('exportEventRegistrations').addEventListener('click', () => {
+      const eventFilter = $('registrationEventFilter').value;
+      const query = $('registrationSearch').value.trim().toLocaleLowerCase('mn-MN');
+      const rows = registrations.filter((item) => {
+        const event = eventItems.find((entry) => String(entry.id) === String(item.event_id));
+        return (eventFilter === 'all' || String(item.event_id) === eventFilter) && `${event?.title || ''} ${item.full_name || ''} ${item.phone || ''} ${item.email || ''}`.toLocaleLowerCase('mn-MN').includes(query);
+      });
+      const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+      const csv = [['Арга хэмжээ','Огноо','Овог, нэр','Утас','И-мэйл','Нэмэлт мэдээлэл','Төлөв','Бүртгүүлсэн огноо'], ...rows.map((item) => {
+        const event = eventItems.find((entry) => String(entry.id) === String(item.event_id));
+        return [event?.title || '', event?.event_date || '', item.full_name, item.phone, item.email || '', item.note || '', item.status === 'registered' ? 'Бүртгэлтэй' : 'Цуцалсан', new Date(item.created_at).toLocaleString('mn-MN')];
+      })].map((line) => line.map(csvCell).join(',')).join('\r\n');
+      const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = `hassuuri-event-registrations-${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    });
+    renderRows();
   }
 
   async function uploadImage(file) {
@@ -825,15 +989,19 @@
 
     $('adminTabContent').innerHTML = `<div class="editor-form"><div class="admin-topbar"><h3 style="margin:0;color:#073b34">${item ? 'Мэдээлэл засах' : `${heading} нэмэх`}</h3><button class="admin-action secondary" id="cancelEditor">Буцах</button></div>
       <form id="recordForm">
-        <label for="recordTitle">${heading}ний нэр *</label><input id="recordTitle" required maxlength="140" value="${escapeHTML(item?.title || '')}">
-        <label for="recordDescription">Тайлбар *</label><textarea id="recordDescription" required maxlength="${isProject ? 5000 : 3000}" rows="4">${escapeHTML(item?.description || '')}</textarea>
+        <label for="recordTitle">${isProject ? 'Ажлын нэр' : 'Арга хэмжээний нэр'} *</label><input id="recordTitle" required maxlength="140" value="${escapeHTML(item?.title || '')}">
+        <label for="recordDescription">Дэлгэрэнгүй мэдээлэл *</label><textarea id="recordDescription" required maxlength="${isProject ? 5000 : 3000}" rows="4">${escapeHTML(item?.description || '')}</textarea>
         <div class="editor-grid"><div><label for="recordDate">${isProject ? 'Хийгдсэн огноо' : 'Арга хэмжээний огноо *'}</label><input id="recordDate" type="date" ${isProject ? '' : 'required'} value="${escapeHTML(isProject ? (item?.happened_on || '') : (item?.event_date || ''))}"></div>
-        <div><label for="recordLocation">Байршил</label><input id="recordLocation" maxlength="180" value="${escapeHTML(item?.location || '')}" placeholder="Байршил"></div></div>
+        ${isProject ? '' : `<div><label for="recordTime">Эхлэх цаг</label><input id="recordTime" type="time" value="${escapeHTML(item?.event_time || '')}"></div>`}
+        <div><label for="recordLocation">Байршил</label><input id="recordLocation" maxlength="180" value="${escapeHTML(item?.location || '')}" placeholder="Арга хэмжээ болох газрын нэр, хаяг"></div></div>
         ${isProject ? `<section class="project-gallery-editor"><div class="gallery-editor-heading"><div><h4>Зургийн цомог</h4><p>Нэг ажилд олон зураг зэрэг оруулж болно. Эхний зураг нүүр хуудсан дээр харагдана.</p></div><span class="gallery-total" id="galleryTotal">${editingGalleryUrls.length} зураг</span></div>
           <label for="recordGalleryPhotos" class="gallery-upload-label">＋ Олон зураг сонгох</label><input id="recordGalleryPhotos" class="gallery-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
           <div id="existingGalleryWrap">${renderExistingGallery()}</div><div id="newGalleryPreview" class="admin-gallery-grid new-gallery-preview"></div>
           <small class="gallery-upload-help">JPG, PNG, WEBP · Нэг зураг 5 MB хүртэл · Нэг удаад 20 зураг хүртэл</small>
-        </section>` : `<label for="recordPhoto">Зураг</label><input id="recordPhoto" type="file" accept="image/jpeg,image/png,image/webp">${item?.cover_url ? `<p><a href="${escapeHTML(item.cover_url)}" target="_blank" rel="noopener" style="font-size:12px;color:#078568">Одоогийн зургийг үзэх ↗</a></p>` : ''}`}
+        </section>` : `<label for="recordPhoto">Арга хэмжээний зураг</label><input id="recordPhoto" type="file" accept="image/jpeg,image/png,image/webp">${item?.cover_url ? `<p><a href="${escapeHTML(item.cover_url)}" target="_blank" rel="noopener" style="font-size:12px;color:#078568">Одоогийн зургийг харах ↗</a></p>` : ''}
+          <section class="event-registration-settings"><div class="event-registration-settings-heading"><div><h4>Онлайн бүртгэлийн тохиргоо</h4><p>Энэ сонголтыг идэвхжүүлснээр хүмүүс сайтаас арга хэмжээнд бүртгүүлэх боломжтой болно.</p></div><label class="event-switch"><input id="registrationEnabled" type="checkbox" ${item?.registration_enabled ? 'checked' : ''}><span></span><b>Нээх</b></label></div>
+            <div class="editor-grid"><div><label for="registrationStart">Бүртгэл эхлэх огноо, цаг</label><input id="registrationStart" type="datetime-local" value="${escapeHTML(toDateTimeLocal(item?.registration_start_at))}"></div><div><label for="registrationEnd">Бүртгэл хаагдах огноо, цаг</label><input id="registrationEnd" type="datetime-local" value="${escapeHTML(toDateTimeLocal(item?.registration_end_at))}"></div><div><label for="registrationCapacity">Оролцогчдын дээд тоо</label><input id="registrationCapacity" type="number" min="1" max="100000" step="1" value="${escapeHTML(item?.capacity ?? '')}" placeholder="Хязгааргүй бол хоосон"></div><div class="registration-capacity-note">Одоогийн бүртгэл: <strong>${Number(item?.registered_count || 0)} хүн</strong><small>Дээд хязгаарыг одоогийн бүртгэлээс бага болгож болохгүй.</small></div></div>
+          </section>`}
         <button type="submit" class="admin-action" id="saveRecord" style="margin-top:18px">Хадгалах →</button><div class="form-message" id="editorMessage"></div>
       </form></div>`;
 
@@ -881,7 +1049,7 @@
     event.preventDefault();
     const button = $('saveRecord');
     const message = $('editorMessage');
-    button.disabled = true; button.textContent = 'Зургуудыг хадгалж байна...';
+    button.disabled = true; button.textContent = 'Мэдээллийг хадгалж байна…';
     try {
       const isProject = editingType === 'project';
       const payload = {
@@ -903,6 +1071,15 @@
       } else {
         payload.event_date = $('recordDate').value;
         payload.event_time = $('recordTime').value.trim() || null;
+        payload.registration_enabled = $('registrationEnabled').checked;
+        payload.registration_start_at = fromDateTimeLocal($('registrationStart').value);
+        payload.registration_end_at = fromDateTimeLocal($('registrationEnd').value);
+        const capacityValue = $('registrationCapacity').value.trim();
+        payload.capacity = capacityValue ? Number(capacityValue) : null;
+        const currentCount = Number(editing?.registered_count || 0);
+        if (payload.capacity !== null && (!Number.isInteger(payload.capacity) || payload.capacity < 1)) throw new Error('Оролцогчдын дээд тоог 1-ээс дээш бүхэл тоогоор оруулна уу.');
+        if (payload.capacity !== null && payload.capacity < currentCount) throw new Error(`Одоогоор ${currentCount} хүн бүртгүүлсэн байна. Дээд хязгаарыг үүнээс бага болгож болохгүй.`);
+        if (payload.registration_start_at && payload.registration_end_at && new Date(payload.registration_end_at) <= new Date(payload.registration_start_at)) throw new Error('Бүртгэл хаагдах хугацаа эхлэх хугацаанаас хойш байх ёстой.');
         const file = $('recordPhoto').files[0];
         if (file) payload.cover_url = await uploadImage(file);
       }
@@ -912,7 +1089,7 @@
         : db.from(table).insert(payload);
       const { error } = await request;
       if (error) throw error;
-      toast(isProject ? 'Зургийн цомог амжилттай хадгалагдлаа.' : 'Мэдээлэл амжилттай хадгалагдлаа.');
+      toast(isProject ? 'Хийсэн ажлын мэдээлэл амжилттай хадгалагдлаа.' : 'Арга хэмжээний мэдээлэл амжилттай хадгалагдлаа.');
       await loadPublicData();
       renderAdminDashboard();
     } catch (error) {

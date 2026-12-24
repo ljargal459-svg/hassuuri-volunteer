@@ -1670,3 +1670,88 @@ html[data-theme="dark"] .application-answer { color: #bbd0c3; }
   .member-field-order { width: 100%; }
   .member-field-order .admin-action { flex: 1; }
 }
+
+/* V7.2 — Event registration and participant management */
+.event-row { grid-template-columns: 118px minmax(0,1fr) 190px; gap: 22px; }
+.event-meta-line { display: flex; flex-wrap: wrap; gap: 8px 15px; margin-top: 10px; color: #c6dccf; font-size: 11px; }
+.event-register-area { display: grid; justify-items: end; gap: 9px; }
+.event-registration-count { color: #d7eadf; font-size: 11px; font-weight: 700; }
+.event-register-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; padding: 0 17px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: #173b2e; font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; transition: transform .18s ease, filter .18s ease; }
+.event-register-button:hover { transform: translateY(-2px); filter: brightness(1.04); }
+.event-register-button.is-closed { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #c4d6ca; cursor: not-allowed; }
+.event-registration-settings { margin-top: 20px; padding: 18px; border: 1px solid #dce9de; border-radius: 14px; background: #f5faf4; }
+.event-registration-settings-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.event-registration-settings h4 { margin: 0 0 5px; color: #164c38; font-size: 17px; }
+.event-registration-settings p { margin: 0; color: #5d7869; font-size: 12px; line-height: 1.6; }
+.event-switch { display: inline-flex !important; align-items: center; gap: 9px; margin: 0 !important; white-space: nowrap; cursor: pointer; }
+.event-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.event-switch > span { position: relative; width: 42px; height: 24px; border-radius: 99px; background: #cbd8ce; transition: background .18s ease; }
+.event-switch > span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); transition: transform .18s ease; }
+.event-switch input:checked + span { background: #16865d; }
+.event-switch input:checked + span::after { transform: translateX(18px); }
+.event-switch b { color: #315b48; font-size: 12px; }
+.registration-capacity-note { display: grid; align-content: center; gap: 4px; min-height: 68px; padding: 10px 13px; border-radius: 10px; background: #e9f3e8; color: #335a47; font-size: 12px; }
+.registration-capacity-note strong { font-size: 16px; }
+.registration-capacity-note small { color: #71877a; font-size: 10px; line-height: 1.45; }
+.registration-dialog { width: min(620px, 94vw); max-height: 92vh; overflow: auto; padding: 0; border: 1px solid rgba(255,255,255,.8); border-radius: 23px; background: #f7faf5; color: var(--ink); box-shadow: 0 28px 110px rgba(0,20,15,.35); }
+.registration-dialog::backdrop { background: rgba(3,28,23,.74); backdrop-filter: blur(5px); }
+.registration-content { padding: 34px 38px 38px; }
+.registration-content h2 { margin: 9px 0 8px; color: var(--forest); font-size: 29px; font-weight: 900; letter-spacing: -.8px; }
+.registration-content h2 em { color: var(--green-bright); font-style: normal; }
+.registration-intro { margin: 0 0 4px; color: #335b49; font-size: 16px; font-weight: 800; }
+.registration-event-meta { margin-bottom: 22px; color: #788c7f; font-size: 12px; line-height: 1.65; }
+.event-registration-form label { display: block; margin: 14px 0 7px; color: #315744; font-size: 13px; font-weight: 800; }
+.event-registration-form label span { color: #13835e; }
+.event-registration-form label small { color: #819287; font-weight: 500; }
+.event-registration-form input, .event-registration-form textarea { width: 100%; min-height: 47px; padding: 12px 13px; border: 1px solid #dce7dd; border-radius: 10px; outline: 0; background: #fff; color: #244435; font: inherit; font-size: 14px; }
+.event-registration-form textarea { min-height: 88px; resize: vertical; }
+.event-registration-form input:focus, .event-registration-form textarea:focus { border-color: #159b78; box-shadow: 0 0 0 3px rgba(21,155,120,.11); }
+.registration-privacy { margin: 13px 0 15px; color: #7b8d82; font-size: 11px; line-height: 1.6; }
+.event-registration-form .admin-action { width: 100%; min-height: 47px; font-size: 14px; }
+.registration-success { display: grid; justify-items: center; padding: 55px 38px 45px; text-align: center; }
+.registration-success-icon { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #e2f4e8; color: #13845c; font-size: 32px; font-weight: 900; }
+.registration-success h2 { margin: 20px 0 9px; color: #103f35; font-size: 25px; }
+.registration-success p { margin: 5px 0; color: #63796d; font-size: 13px; line-height: 1.7; }
+.registration-success .admin-action { margin-top: 22px; min-width: 130px; }
+.event-reg-heading { margin-bottom: 14px; }
+.event-reg-heading h3 { margin: 0 0 4px; color: var(--forest); font-size: 20px; }
+.event-reg-heading p { margin: 0; color: #718579; font-size: 12px; line-height: 1.6; }
+.event-reg-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 15px 0; }
+.event-reg-stats article { display: grid; gap: 4px; padding: 15px 17px; border: 1px solid #e1ebe0; border-radius: 13px; background: #f6faf4; }
+.event-reg-stats small { color: #788c80; font-size: 9px; font-weight: 900; letter-spacing: .8px; }
+.event-reg-stats strong { color: #164c38; font-size: 27px; line-height: 1.2; }
+.event-reg-stats span { color: #789084; font-size: 10px; }
+.event-reg-filters { display: grid; grid-template-columns: minmax(160px,1fr) minmax(180px,1.2fr); align-items: center; gap: 8px 13px; margin: 18px 0 10px; }
+.event-reg-filters label { color: #496758; font-size: 11px; font-weight: 800; }
+.event-reg-filters select, .event-reg-filters input { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #dce7dd; border-radius: 9px; background: #fff; color: #28483a; font: inherit; font-size: 12px; }
+.event-reg-footnote { margin: 12px 2px 0; color: #839489; font-size: 10px; line-height: 1.6; }
+.event-registrations-table { min-width: 900px; }
+html[data-theme="dark"] .registration-dialog { border-color: #315748; background: #0d2721; color: #edf7f0; }
+html[data-theme="dark"] .registration-content h2, html[data-theme="dark"] .registration-success h2 { color: #eff8f2; }
+html[data-theme="dark"] .registration-intro, html[data-theme="dark"] .event-registration-form label { color: #d7e9de; }
+html[data-theme="dark"] .registration-event-meta, html[data-theme="dark"] .registration-privacy, html[data-theme="dark"] .registration-success p { color: #b4cbbd; }
+html[data-theme="dark"] .event-registration-form input, html[data-theme="dark"] .event-registration-form textarea, html[data-theme="dark"] .event-reg-filters input, html[data-theme="dark"] .event-reg-filters select { border-color: #315748; background: #071f19; color: #eff8f2; }
+html[data-theme="dark"] .event-registration-settings { border-color: #315748; background: #0b241d; }
+html[data-theme="dark"] .event-registration-settings h4, html[data-theme="dark"] .event-registration-settings p, html[data-theme="dark"] .event-switch b { color: #d6e8dc; }
+html[data-theme="dark"] .registration-capacity-note, html[data-theme="dark"] .event-reg-stats article { border-color: #315748; background: #102e24; color: #d6e8dc; }
+html[data-theme="dark"] .registration-capacity-note small, html[data-theme="dark"] .event-reg-stats small, html[data-theme="dark"] .event-reg-stats span, html[data-theme="dark"] .event-reg-heading p, html[data-theme="dark"] .event-reg-footnote { color: #aec6b9; }
+html[data-theme="dark"] .event-reg-stats strong { color: #d3f3df; }
+@media (max-width: 760px) {
+  .event-row { grid-template-columns: 70px minmax(0,1fr); gap: 11px; }
+  .event-register-area { grid-column: 2; justify-items: start; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+  .event-register-button { min-height: 38px; padding-inline: 13px; }
+  .event-registration-settings { padding: 13px; }
+  .event-registration-settings-heading { flex-direction: column; }
+  .event-reg-stats { gap: 7px; }
+  .event-reg-stats article { padding: 11px; }
+  .event-reg-stats strong { font-size: 22px; }
+  .event-reg-filters { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (max-width: 560px) {
+  .registration-content { padding: 27px 19px 25px; }
+  .registration-content h2 { font-size: 23px; }
+  .registration-success { padding: 48px 20px 30px; }
+  .registration-success h2 { font-size: 22px; }
+  .event-reg-stats { grid-template-columns: 1fr 1fr; }
+  .event-reg-stats article:last-child { grid-column: 1 / -1; }
+}

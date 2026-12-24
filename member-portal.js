@@ -151,7 +151,7 @@
           <span class="mp-icon-bubble">◎</span><h2>Гишүүний бүртгэлтэй холбогдоогүй байна</h2>
           <p>${esc(error?.message || 'Зөвшөөрөгдсөн гишүүний бүртгэл олдсонгүй.')}</p>
           <p>Бүртгэлийн хүсэлт баталгаажсан эсэх, мөн хүсэлтэд бичсэн и-мэйлтэй ижил хаяг ашиглаж байгаа эсэхээ шалгана уу.</p>
-          <div class="mp-actions"><button class="mp-button mp-button-quiet" data-out>Гарах</button>${admin ? '<button class="mp-button mp-button-primary" data-manage>Админ удирдлага</button>' : ''}</div>
+          <div class="mp-actions"><button class="mp-button mp-button-quiet" data-out>Гарах</button>${admin ? '<button class="mp-button mp-button-primary" data-manage>Гишүүдийн удирдлага</button>' : ''}</div>
         </section>`;
       bindSignOut();
       body.querySelector('[data-manage]')?.addEventListener('click', manage);
@@ -208,9 +208,9 @@
       </section>
       <section class="mp-history-section">
         <div class="mp-section-heading"><div><span class="mp-eyebrow">ТАНЫ ОРОЛЦОО</span><h3>Ажлын түүх, амжилт</h3><p>Бүртгэгдсэн ажил болон авсан сертификатууд.</p></div><span class="mp-count-badge">${activities.length} бүртгэл</span></div>
-        ${activityError ? `<div class="mp-empty">${esc(activityError.message)}</div>` : activities.length ? `<div class="mp-activity-list">${activities.map(activityCard).join('')}</div>` : `<div class="mp-empty"><span>✦</span><strong>Одоогоор ажил бүртгэгдээгүй байна</strong><p>Таны оролцсон ажил, сайн дурын цагийг админ бүртгэсний дараа энд харагдана.</p></div>`}
+        ${activityError ? `<div class="mp-empty">${esc(activityError.message)}</div>` : activities.length ? `<div class="mp-activity-list">${activities.map(activityCard).join('')}</div>` : `<div class="mp-empty"><span>✦</span><strong>Одоогоор сайн дурын ажил бүртгэгдээгүй байна</strong><p>Таны оролцсон ажил болон сайн дурын цагийг удирдлагын баг бүртгэсний дараа энд харагдана.</p></div>`}
       </section>
-      <footer class="mp-dashboard-footer"><span>Хассуурь сан · Сайн дурын клуб</span>${admin ? '<button class="mp-button mp-button-primary" data-manage>Админ удирдлага <span>→</span></button>' : '<span>Сайн үйлсийг хамтдаа бүтээе.</span>'}</footer>
+      <footer class="mp-dashboard-footer"><span>Хассуурь сан · Сайн дурын клуб</span>${admin ? '<button class="mp-button mp-button-primary" data-manage>Гишүүдийн удирдлага <span>→</span></button>' : '<span>Сайн үйлсийг хамтдаа бүтээе.</span>'}</footer>
       <div class="mp-flash" data-flash role="status" hidden></div>`;
     bindSignOut();
     body.querySelector('[data-manage]')?.addEventListener('click', manage);
@@ -284,7 +284,7 @@
     loading('Гишүүдийн мэдээллийг нэгтгэж байна…');
     const { data: admin, error: adminError } = await db.rpc('is_site_admin');
     if (adminError || !admin) {
-      body.innerHTML = `<section class="mp-not-linked"><h2>Админ эрх шаардлагатай</h2><p>${esc(adminError?.message || 'Энэ хэсгийг зөвхөн админ ашиглана.')}</p><button class="mp-button mp-button-quiet" data-back>Буцах</button></section>`;
+      body.innerHTML = `<section class="mp-not-linked"><h2>Удирдлагын эрх шаардлагатай</h2><p>${esc(adminError?.message || 'Энэ хэсгийг зөвхөн эрх бүхий ажилтан ашиглана.')}</p><button class="mp-button mp-button-quiet" data-back>Буцах</button></section>`;
       body.querySelector('[data-back]').addEventListener('click', profile);
       return;
     }
@@ -301,14 +301,14 @@
     const totalHours = members.reduce((sum, member) => sum + Number(member.total_hours || 0), 0);
     const totalActivities = members.reduce((sum, member) => sum + Number(member.activity_count || 0), 0);
     body.innerHTML = `
-      <div class="mp-dashboard-top mp-admin-top"><div><span class="mp-eyebrow">ЗӨВХӨН АДМИНД</span><h1>Гишүүдийн удирдлага</h1><p>Гишүүдийн цаг, оноо, түвшин болон амжилтыг нэг дор удирдана.</p></div><button class="mp-button mp-button-quiet" data-back>← Хувийн хэсэг</button></div>
+      <div class="mp-dashboard-top mp-admin-top"><div><span class="mp-eyebrow">ЗӨВХӨН ЭРХ БҮХИЙ АЖИЛТАНД</span><h1>Гишүүдийн удирдлага</h1><p>Гишүүн бүрийн ажилласан цаг, оноо, түвшин болон амжилтыг нэг дороос удирдана.</p></div><button class="mp-button mp-button-quiet" data-back>← Хувийн хэсэг</button></div>
       <div class="mp-admin-summary">
         <article><small>ЗӨВШӨӨРӨГДСӨН ГИШҮҮД</small><strong>${members.length}</strong></article>
         <article><small>НИЙТ БҮРТГЭСЭН ЦАГ</small><strong>${number(totalHours)}</strong></article>
         <article><small>БҮРТГЭСЭН АЖИЛ</small><strong>${totalActivities}</strong></article>
       </div>
       <section class="mp-admin-list-section">
-        <div class="mp-section-heading"><div><span class="mp-eyebrow">ГИШҮҮДИЙН ЖАГСААЛТ</span><h3>Гишүүн сонгох</h3><p>Нэр эсвэл и-мэйлээр хайж удирдах гишүүнээ сонгоно.</p></div><span class="mp-count-badge">${members.length} гишүүн</span></div>
+        <div class="mp-section-heading"><div><span class="mp-eyebrow">ГИШҮҮДИЙН ЖАГСААЛТ</span><h3>Удирдах гишүүнээ сонгох</h3><p>Нэр эсвэл и-мэйлээр хайж, мэдээллийг нь харах гишүүнээ сонгоно.</p></div><span class="mp-count-badge">${members.length} гишүүн</span></div>
         <label class="mp-search"><span>⌕</span><input type="search" placeholder="Гишүүний нэр, и-мэйл хайх…" data-member-search></label>
         <div class="mp-member-list" data-member-list>${members.map(memberRow).join('') || '<div class="mp-empty">Одоогоор зөвшөөрөгдсөн гишүүн алга байна.</div>'}</div>
       </section>
@@ -395,8 +395,8 @@
         </form>
       </section>
       <section class="mp-admin-card">
-        <div class="mp-section-heading"><div><span class="mp-eyebrow">БҮРТГЭЛИЙН ТҮҮХ</span><h3>Бүртгэсэн ажлууд</h3><p>Өмнөх ажлын цаг, тайлбар, сертификатын холбоосыг засах боломжтой.</p></div><span class="mp-count-badge">${activities.length} бүртгэл</span></div>
-        ${activityError ? `<div class="mp-empty">${esc(activityError.message)}</div>` : activities.length ? `<div class="mp-admin-activities">${activities.map((activity) => adminActivityCard(activity)).join('')}</div>` : '<div class="mp-empty">Одоогоор бүртгэгдсэн ажил алга.</div>'}
+        <div class="mp-section-heading"><div><span class="mp-eyebrow">БҮРТГЭЛИЙН ТҮҮХ</span><h3>Бүртгэгдсэн ажлууд</h3><p>Өмнө бүртгэсэн ажлын цаг, тайлбар болон сертификатын холбоосыг эндээс шинэчилнэ.</p></div><span class="mp-count-badge">${activities.length} бүртгэл</span></div>
+        ${activityError ? `<div class="mp-empty">${esc(activityError.message)}</div>` : activities.length ? `<div class="mp-admin-activities">${activities.map((activity) => adminActivityCard(activity)).join('')}</div>` : '<div class="mp-empty">Одоогоор бүртгэгдсэн ажил алга байна.</div>'}
       </section>
       <div class="mp-flash" data-flash role="status" hidden></div>`;
     body.querySelector('[data-back]').addEventListener('click', manage);
