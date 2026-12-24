@@ -356,13 +356,18 @@
     });
 
     const visibleFields = membershipForm.fields.filter((field) => field.visible !== false);
-    const missingRequired = visibleFields.find((field) => field.required && !(rawValues[field.id] === true || String(rawValues[field.id] ?? '').trim()));
+    const missingRequired = visibleFields.find((field) => (field.required || ['full_name','phone','email'].includes(field.key)) && !(rawValues[field.id] === true || String(rawValues[field.id] ?? '').trim()));
     if (missingRequired) {
       showNotice(`“${missingRequired.label}” талбарыг бөглөнө үү.`, 'error');
       return;
     }
     const nameValue = rawValues.full_name ? String(rawValues.full_name).trim() : null;
     const phoneValue = rawValues.phone ? String(rawValues.phone).trim() : null;
+    const emailValue = rawValues.email ? String(rawValues.email).trim().toLowerCase() : '';
+    if (!emailValue || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+      showNotice('Гишүүний хувийн эрх үүсгэхэд и-мэйл шаардлагатай. Зөв и-мэйл хаягаа оруулна уу.', 'error');
+      return;
+    }
     if (nameValue && (nameValue.length < 2 || nameValue.length > 100)) {
       showNotice('Нэр 2–100 тэмдэгт байх ёстой.', 'error');
       return;
@@ -375,7 +380,7 @@
     const data = {
       full_name: nameValue,
       phone: phoneValue,
-      email: rawValues.email ? String(rawValues.email).trim() : null,
+      email: rawValues.email ? String(rawValues.email).trim().toLowerCase() : null,
       school: rawValues.school ? String(rawValues.school).trim() : null,
       interest: rawValues.interest ? String(rawValues.interest).trim() : null,
       message: rawValues.message ? String(rawValues.message).trim() : null,
@@ -500,7 +505,7 @@
   const defaultMembershipFields = [
     { id: 'full_name', key: 'full_name', label: 'Овог, нэр', type: 'text', placeholder: 'Овог, нэрээ оруулна уу', required: true, visible: true, maxLength: 100 },
     { id: 'phone', key: 'phone', label: 'Утасны дугаар', type: 'tel', placeholder: '9900 0000', required: true, visible: true, maxLength: 30 },
-    { id: 'email', key: 'email', label: 'И-мэйл хаяг', type: 'email', placeholder: 'name@email.com', required: false, visible: true, maxLength: 120 },
+    { id: 'email', key: 'email', label: 'И-мэйл хаяг', type: 'email', placeholder: 'name@email.com', required: true, visible: true, maxLength: 120 },
     { id: 'school', key: 'school', label: 'Сургууль / байгууллага', type: 'text', placeholder: 'Сургууль эсвэл байгууллагынхаа нэрийг бичнэ үү', required: false, visible: true, maxLength: 120 },
     { id: 'interest', key: 'interest', label: 'Оролцох сонирхол', type: 'select', placeholder: 'Сонголтоо хийнэ үү', required: false, visible: true, options: ['Ерөнхий сайн дурын ажил', 'Хүүхэд, залуусын үйл ажиллагаа', 'Ном, боловсролын төсөл', 'Байгаль орчин, тохижилт', 'Арга хэмжээ зохион байгуулах', 'Бусад'] },
     { id: 'message', key: 'message', label: 'Нэмэлт мэдээлэл', type: 'textarea', placeholder: 'Ямар ажилд оролцох хүсэлтэй байгаагаа бичнэ үү.', required: false, visible: true, maxLength: 600 }
@@ -512,18 +517,27 @@
     const inputFields = Array.isArray(saved.fields) && saved.fields.length ? saved.fields : defaultMembershipFields;
     const fields = inputFields.slice(0, 20).map((field, index) => {
       const id = String(field.id || `custom_${index + 1}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || `custom_${index + 1}`;
-      const type = memberFieldTypes.includes(field.type) ? field.type : 'text';
+      const requiredCore = ['full_name', 'phone', 'email'].includes(field.key);
+      const type = field.key === 'email' ? 'email' : field.key === 'phone' ? 'tel' : (memberFieldTypes.includes(field.type) ? field.type : 'text');
       return {
         id,
         key: ['full_name', 'phone', 'email', 'school', 'interest', 'message'].includes(field.key) ? field.key : null,
         label: String(field.label || `Шинэ талбар ${index + 1}`).slice(0, 100),
         type,
         placeholder: String(field.placeholder || '').slice(0, 180),
-        required: Boolean(field.required),
-        visible: field.visible !== false,
+        required: requiredCore ? true : Boolean(field.required),
+        visible: requiredCore ? true : field.visible !== false,
         maxLength: Math.max(10, Math.min(Number(field.maxLength) || 500, 2000)),
         options: Array.isArray(field.options) ? field.options.map((option) => String(option).slice(0, 120)).filter(Boolean).slice(0, 40) : []
       };
+    });
+    // Нэр, утас, и-мэйл нь гишүүний хүсэлт болон профайл холболтын үндсэн мэдээлэл.
+    // Өмнө нь админ маягтаас нуусан/устгасан байсан ч эдгээрийг буцаан нэмнэ.
+    ['full_name', 'phone', 'email'].forEach((key, position) => {
+      if (fields.some((field) => field.key === key)) return;
+      const requiredField = { ...defaultMembershipFields.find((field) => field.key === key) };
+      if (fields.length >= 20) fields.pop();
+      fields.splice(Math.min(position, fields.length), 0, requiredField);
     });
     return {
       fields,
@@ -572,14 +586,14 @@
       area.querySelector('#membershipFields').innerHTML = fields.map((field, index) => `
         <section class="member-field-editor" data-member-field-card data-field-id="${escapeHTML(field.id)}" data-field-key="${escapeHTML(field.key || '')}">
           <div class="member-field-editor-head"><div><b>${index + 1}. ${escapeHTML(field.label)}</b><small>${field.key ? 'Үндсэн талбар' : 'Нэмэлт талбар'}</small></div>
-            <div class="member-field-order"><button type="button" class="admin-action secondary" data-field-move="-1" aria-label="Дээш зөөх" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" class="admin-action secondary" data-field-move="1" aria-label="Доош зөөх" ${index === fields.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="admin-action danger" data-field-remove>Устгах</button></div>
+            <div class="member-field-order"><button type="button" class="admin-action secondary" data-field-move="-1" aria-label="Дээш зөөх" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" class="admin-action secondary" data-field-move="1" aria-label="Доош зөөх" ${index === fields.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="admin-action danger" data-field-remove ${['full_name','phone','email'].includes(field.key) ? 'disabled title="Гишүүний профайлд энэ мэдээлэл шаардлагатай"' : ''}>Устгах</button></div>
           </div>
           <div class="member-field-grid">
             <div><label>Асуултын нэр</label><input data-field-prop="label" maxlength="100" value="${escapeHTML(field.label)}" required></div>
-            <div><label>Талбарын төрөл</label><select data-field-prop="type">${typeOptions.replace(`value="${field.type}"`, `value="${field.type}" selected`)}</select></div>
+            <div><label>Талбарын төрөл</label><select data-field-prop="type" ${['full_name','phone','email'].includes(field.key) ? 'disabled' : ''}>${typeOptions.replace(`value="${field.type}"`, `value="${field.type}" selected`)}</select></div>
             <div class="member-field-wide"><label>Жишээ / сануулах текст</label><input data-field-prop="placeholder" maxlength="180" value="${escapeHTML(field.placeholder)}"></div>
-            <label class="member-check"><input type="checkbox" data-field-prop="required" ${field.required ? 'checked' : ''}> Заавал бөглөх</label>
-            <label class="member-check"><input type="checkbox" data-field-prop="visible" ${field.visible !== false ? 'checked' : ''}> Сайт дээр харуулах</label>
+            <label class="member-check"><input type="checkbox" data-field-prop="required" ${field.required ? 'checked' : ''} ${['full_name','phone','email'].includes(field.key) ? 'disabled' : ''}> ${['full_name','phone','email'].includes(field.key) ? 'Профайлд заавал шаардлагатай' : 'Заавал бөглөх'}</label>
+            <label class="member-check"><input type="checkbox" data-field-prop="visible" ${field.visible !== false ? 'checked' : ''} ${['full_name','phone','email'].includes(field.key) ? 'disabled' : ''}> Сайт дээр харуулах</label>
             ${field.type === 'select' ? `<div class="member-field-wide"><label>Сонголтууд (мөр бүрт нэг)</label><textarea data-field-prop="options" rows="4">${escapeHTML(field.options.join('\n'))}</textarea></div>` : ''}
           </div>
         </section>`).join('');
@@ -593,10 +607,10 @@
         id: card.dataset.fieldId,
         key: card.dataset.fieldKey || null,
         label: prop('label').value.trim(),
-        type,
+        type: card.dataset.fieldKey === 'email' ? 'email' : card.dataset.fieldKey === 'phone' ? 'tel' : type,
         placeholder: prop('placeholder').value.trim(),
-        required: prop('required').checked,
-        visible: prop('visible').checked,
+        required: ['full_name','phone','email'].includes(card.dataset.fieldKey) ? true : prop('required').checked,
+        visible: ['full_name','phone','email'].includes(card.dataset.fieldKey) ? true : prop('visible').checked,
         maxLength: ({ full_name: 100, phone: 30, email: 120, school: 120, message: 600 })[card.dataset.fieldKey] || 500,
         options: type === 'select' ? (optionsNode?.value || '').split('\n').map((item) => item.trim()).filter(Boolean).slice(0, 40) : []
       };

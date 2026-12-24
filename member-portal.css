@@ -315,3 +315,21 @@ html[data-theme="dark"] .mp-flash[data-tone="success"] { border-color: #315e43; 
 @media (prefers-reduced-motion: reduce) {
   .mp-dialog *, .mp-dialog *::before, .mp-dialog *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* V7.3 — гишүүний эрх холбох, бүртгэлийн алдааг ойлгомжтой харуулах хэсэг */
+.mp-link-account { width: 100%; max-width: 620px; margin: 0 auto; justify-items: stretch; text-align: left; }
+.mp-link-account > .mp-icon-bubble,
+.mp-link-account > .mp-eyebrow,
+.mp-link-account > h2,
+.mp-link-account > p { justify-self: center; text-align: center; }
+.mp-link-account > p { max-width: 520px; }
+.mp-link-email { display: grid; gap: 5px; margin: 12px 0 18px; padding: 14px 16px; border: 1px solid var(--mp-line, rgba(30,70,52,.14)); border-radius: 14px; background: var(--mp-soft, rgba(30,70,52,.045)); }
+.mp-link-email small { font-size: 10px; letter-spacing: .12em; color: var(--mp-muted, #718078); font-weight: 800; }
+.mp-link-email strong { overflow-wrap: anywhere; color: var(--mp-ink, #183b2b); font-size: 14px; }
+.mp-link-account .mp-form { width: 100%; margin-top: 4px; }
+.mp-link-account .mp-auth-message { min-height: 24px; margin: 12px 0 0 !important; text-align: center; line-height: 1.65; }
+.mp-link-account .mp-actions { justify-content: center; }
+@media (max-width: 560px) {
+  .mp-link-account { padding: 18px 14px; }
+  .mp-link-account .mp-form label { font-size: 12px; }
+}

@@ -114,16 +114,33 @@
       button.disabled = true;
       message.textContent = 'Шалгаж байна…';
       try {
-        const credentials = { email: String(values.get('email')).trim(), password: values.get('password') };
-        const { data, error } = signup ? await db.auth.signUp(credentials) : await db.auth.signInWithPassword(credentials);
+        const credentials = { email: String(values.get('email')).trim().toLowerCase(), password: values.get('password') };
+        const { data, error } = signup
+          ? await db.auth.signUp(credentials)
+          : await db.auth.signInWithPassword(credentials);
         if (error) throw error;
+        // Supabase returns an empty identities array for an already registered email
+        // when email enumeration protection is enabled. Guide the member to sign in.
+        if (signup && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          message.textContent = 'Энэ и-мэйлээр бүртгэл өмнө үүссэн байна. Нэвтрэх хэсэгт орно уу. Нууц үгээ санахгүй бол “Нууц үг мартсан?” хэсгийг ашиглаарай.';
+          return;
+        }
         if (!data.session) {
-          message.textContent = 'И-мэйлээ баталгаажуулсны дараа нэвтэрнэ үү.';
+          message.textContent = 'Баталгаажуулах холбоосыг и-мэйлээр илгээлээ. И-мэйлээ баталгаажуулсны дараа “Нэвтрэх” хэсэгт ижил хаягаар нэвтэрнэ үү.';
           return;
         }
         await profile();
       } catch (error) {
-        message.textContent = error.message || 'Нэвтрэхэд алдаа гарлаа.';
+        const raw = String(error.message || '').toLowerCase();
+        if (raw.includes('invalid login credentials')) {
+          message.textContent = 'И-мэйл эсвэл нууц үг буруу байна. Мэдээллээ шалгах эсвэл “Нууц үг мартсан?” хэсгийг ашиглана уу.';
+        } else if (raw.includes('email not confirmed')) {
+          message.textContent = 'И-мэйл хаягаа баталгаажуулаад дахин нэвтэрнэ үү.';
+        } else if (raw.includes('user already registered')) {
+          message.textContent = 'Энэ и-мэйлээр бүртгэл өмнө үүссэн байна. Нэвтрэх хэсэгт орж, шаардлагатай бол нууц үгээ сэргээнэ үү.';
+        } else {
+          message.textContent = error.message || 'Нэвтрэхэд алдаа гарлаа. Дахин оролдоно уу.';
+        }
       } finally {
         button.disabled = false;
       }
@@ -146,15 +163,18 @@
     ]);
     const member = rows?.[0];
     if (error || !member) {
-      body.innerHTML = `
-        <section class="mp-not-linked">
-          <span class="mp-icon-bubble">◎</span><h2>Гишүүний бүртгэлтэй холбогдоогүй байна</h2>
-          <p>${esc(error?.message || 'Зөвшөөрөгдсөн гишүүний бүртгэл олдсонгүй.')}</p>
-          <p>Бүртгэлийн хүсэлт баталгаажсан эсэх, мөн хүсэлтэд бичсэн и-мэйлтэй ижил хаяг ашиглаж байгаа эсэхээ шалгана уу.</p>
-          <div class="mp-actions"><button class="mp-button mp-button-quiet" data-out>Гарах</button>${admin ? '<button class="mp-button mp-button-primary" data-manage>Гишүүдийн удирдлага</button>' : ''}</div>
-        </section>`;
-      bindSignOut();
-      body.querySelector('[data-manage]')?.addEventListener('click', manage);
+      if (admin) {
+        body.innerHTML = `
+          <section class="mp-not-linked">
+            <span class="mp-icon-bubble">◎</span><h2>Админ эрхээр нэвтэрлээ</h2>
+            <p>Энэ и-мэйл гишүүний баталгаажсан хүсэлттэй холбогдоогүй байна. Гишүүдийн бүртгэл, ажилласан цагийг удирдахын тулд удирдлагын хэсэгт орно уу.</p>
+            <div class="mp-actions"><button class="mp-button mp-button-quiet" data-out>Гарах</button><button class="mp-button mp-button-primary" data-manage>Гишүүдийн удирдлага</button></div>
+          </section>`;
+        bindSignOut();
+        body.querySelector('[data-manage]')?.addEventListener('click', manage);
+      } else {
+        renderMemberLinkForm(error?.message || '', session.user.email || '');
+      }
       return;
     }
     const { data: activities, error: activityError } = await db.from('member_portal_activities')
@@ -162,6 +182,49 @@
       .eq('application_id', member.application_id)
       .order('activity_date', { ascending: false });
     renderProfile(member, activities || [], activityError, Boolean(admin));
+  }
+
+  function renderMemberLinkForm(previousMessage = '', email = '') {
+    body.innerHTML = `
+      <section class="mp-not-linked mp-link-account">
+        <span class="mp-icon-bubble">◎</span>
+        <span class="mp-eyebrow">ГИШҮҮНИЙ ЭРХЭЭ ХОЛБОХ</span>
+        <h2>Гишүүний бүртгэлээ баталгаажуулъя</h2>
+        <p>Нэвтэрсэн и-мэйлээр таны зөвшөөрөгдсөн гишүүний хүсэлтийг хайна. Нэг и-мэйлээр хэд хэдэн хүсэлт бүртгэгдсэн бол доорх нэр, утасны мэдээллээр зөв профайлыг тань холбоно.</p>
+        <div class="mp-link-email"><small>НЭВТЭРСЭН И-МЭЙЛ</small><strong>${esc(email || 'И-мэйл хаяг')}</strong></div>
+        <form class="mp-form" data-link-member-form>
+          <label>Бүртгэлд оруулсан овог, нэр<input name="full_name" type="text" required minlength="2" maxlength="100" autocomplete="name" placeholder="Жишээ: Батцэцэг Ундрамсайхан"></label>
+          <label>Бүртгэлд оруулсан утасны дугаар<input name="phone" type="tel" required minlength="6" maxlength="30" autocomplete="tel" placeholder="Жишээ: 9911 2233"></label>
+          <button class="mp-button mp-button-primary" type="submit">Гишүүний эрхээ холбох <span>→</span></button>
+        </form>
+        <p class="mp-auth-message" data-link-message role="status" aria-live="polite">${esc(previousMessage || 'Гишүүнээр элсэх хүсэлт тань админаар зөвшөөрөгдсөн, и-мэйл хаяг тань зөв эсэхийг шалгана уу.')}</p>
+        <div class="mp-actions"><button class="mp-button mp-button-quiet" data-out>Гарах</button></div>
+      </section>`;
+    bindSignOut();
+    body.querySelector('[data-link-member-form]').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = form.querySelector('button[type="submit"]');
+      const message = body.querySelector('[data-link-message]');
+      const values = new FormData(form);
+      const fullName = String(values.get('full_name') || '').trim().replace(/\s+/g, ' ');
+      const phone = String(values.get('phone') || '').trim();
+      if (fullName.length < 2) { message.textContent = 'Овог, нэрээ бүтэн оруулна уу.'; return; }
+      if (phone.replace(/\D/g, '').length < 6) { message.textContent = 'Утасны дугаараа зөв оруулна уу.'; return; }
+      button.disabled = true;
+      message.textContent = 'Гишүүний бүртгэлийг шалгаж байна…';
+      try {
+        const { error } = await db.rpc('portal_link_my_member', { p_full_name: fullName, p_phone: phone });
+        if (error) throw error;
+        await profile();
+        flash('Гишүүний профайлыг амжилттай холболоо.', 'success');
+      } catch (error) {
+        message.textContent = error.message || 'Бүртгэл холбох үед алдаа гарлаа. Мэдээллээ шалгана уу.';
+      } finally {
+        const current = body.querySelector('[data-link-member-form] button[type="submit"]');
+        if (current) current.disabled = false;
+      }
+    });
   }
 
   function renderProfile(member, activities, activityError, admin) {
