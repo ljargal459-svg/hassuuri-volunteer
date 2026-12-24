@@ -46,6 +46,7 @@
   let currentUser = null;
   let isAdmin = false;
   let adminTab = 'appearance';
+  let siteSettings = {};
   let editing = null;
   let editingType = null;
   let editingGalleryUrls = [];
@@ -242,37 +243,62 @@
   $('memberForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!db) {
-      showNotice('Онлайн бүртгэлийг идэвхжүүлэхийн тулд Supabase холболт болон SQL тохиргоо шаардлагатай. Энэ нь одоогоор туршилтын горимд байна.', 'error');
+      showNotice('Онлайн бүртгэл идэвхжээгүй байна. Supabase холболтоо шалгана уу.', 'error');
       return;
     }
     const button = $('memberSubmit');
-    const data = {
-      full_name: $('memberName').value.trim(),
-      phone: $('memberPhone').value.trim(),
-      email: $('memberEmail').value.trim() || null,
-      school: $('memberSchool').value.trim() || null,
-      interest: $('memberInterest').value,
-      message: $('memberMessage').value.trim() || null,
-      status: 'pending'
-    };
-    if (data.full_name.length < 2 || data.phone.replace(/\D/g, '').length < 6) {
-      showNotice('Овог нэр болон утасны дугаараа зөв оруулна уу.', 'error');
+    const membershipForm = getMembershipFormConfig(siteSettings);
+    const formData = {};
+    const rawValues = {};
+    $('memberForm').querySelectorAll('[data-member-field]').forEach((node) => {
+      const id = node.dataset.memberField;
+      const value = node.type === 'checkbox' ? node.checked : node.value.trim();
+      rawValues[id] = value;
+      const field = membershipForm.fields.find((item) => item.id === id);
+      if (field) formData[id] = { label: field.label, value };
+    });
+
+    const visibleFields = membershipForm.fields.filter((field) => field.visible !== false);
+    const missingRequired = visibleFields.find((field) => field.required && !(rawValues[field.id] === true || String(rawValues[field.id] ?? '').trim()));
+    if (missingRequired) {
+      showNotice(`“${missingRequired.label}” талбарыг бөглөнө үү.`, 'error');
       return;
     }
+    const nameValue = rawValues.full_name ? String(rawValues.full_name).trim() : null;
+    const phoneValue = rawValues.phone ? String(rawValues.phone).trim() : null;
+    if (nameValue && (nameValue.length < 2 || nameValue.length > 100)) {
+      showNotice('Нэр 2–100 тэмдэгт байх ёстой.', 'error');
+      return;
+    }
+    if (phoneValue && (phoneValue.replace(/\D/g, '').length < 6 || phoneValue.length > 30)) {
+      showNotice('Утасны дугаараа зөв оруулна уу.', 'error');
+      return;
+    }
+
+    const data = {
+      full_name: nameValue,
+      phone: phoneValue,
+      email: rawValues.email ? String(rawValues.email).trim() : null,
+      school: rawValues.school ? String(rawValues.school).trim() : null,
+      interest: rawValues.interest ? String(rawValues.interest).trim() : null,
+      message: rawValues.message ? String(rawValues.message).trim() : null,
+      form_data: formData,
+      status: 'pending'
+    };
     button.disabled = true;
     button.innerHTML = 'Илгээж байна...';
     try {
       const { error } = await db.from('member_applications').insert(data);
       if (error) throw error;
       $('memberForm').reset();
-      showNotice('Таны хүсэлт амжилттай бүртгэгдлээ. Манай баг тантай холбогдоно.', 'success');
+      showNotice(membershipForm.successMessage, 'success');
       toast('Гишүүнчлэлийн хүсэлт илгээгдлээ. Баярлалаа!');
     } catch (error) {
       console.error('Application submit failed:', error);
-      showNotice('Хүсэлт илгээж чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.', 'error');
+      showNotice(error.message || 'Хүсэлт илгээж чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.', 'error');
     } finally {
       button.disabled = false;
-      button.innerHTML = 'Хүсэлт илгээх <span>↗</span>';
+      button.innerHTML = `${escapeHTML(membershipForm.submitLabel)} <span class="btn-arrow">↗</span>`;
     }
   });
 
@@ -351,7 +377,7 @@
       const pendingCount = data.applications.filter((x) => x.status === 'pending').length;
       $('adminContent').innerHTML = `<div class="admin-content">
         <div class="admin-topbar"><div><div class="section-kicker">ADMIN DASHBOARD</div><h2>Сайтын удирдлага</h2><p style="margin:4px 0 0">${escapeHTML(currentUser.email || '')}</p></div><button class="admin-action secondary" id="adminLogout">Гарах ↗</button></div>
-        <div class="admin-tabs"><button data-tab="appearance" class="${adminTab === 'appearance' ? 'active' : ''}">Сайтын загвар</button><button data-tab="applications" class="${adminTab === 'applications' ? 'active' : ''}">Гишүүний хүсэлт (${pendingCount})</button><button data-tab="projects" class="${adminTab === 'projects' ? 'active' : ''}">Хийсэн ажил (${data.projects.length})</button><button data-tab="events" class="${adminTab === 'events' ? 'active' : ''}">Арга хэмжээ (${data.events.length})</button></div>
+        <div class="admin-tabs"><button data-tab="appearance" class="${adminTab === 'appearance' ? 'active' : ''}">Сайтын загвар</button><button data-tab="membershipForm" class="${adminTab === 'membershipForm' ? 'active' : ''}">Бүртгэлийн маягт</button><button data-tab="applications" class="${adminTab === 'applications' ? 'active' : ''}">Гишүүний хүсэлт (${pendingCount})</button><button data-tab="projects" class="${adminTab === 'projects' ? 'active' : ''}">Хийсэн ажил (${data.projects.length})</button><button data-tab="events" class="${adminTab === 'events' ? 'active' : ''}">Арга хэмжээ (${data.events.length})</button></div>
         <div id="adminTabContent"></div></div>`;
       $('adminLogout').addEventListener('click', async () => {
         await db.auth.signOut(); currentUser = null; isAdmin = false; renderLogin(); toast('Системээс гарлаа.');
@@ -360,6 +386,7 @@
         adminTab = button.dataset.tab; renderAdminDashboard();
       }));
       if (adminTab === 'appearance') renderAppearance();
+      if (adminTab === 'membershipForm') renderMembershipFormEditor();
       if (adminTab === 'applications') renderApplicationsTab(data.applications);
       if (adminTab === 'projects') renderProjectsTab(data.projects);
       if (adminTab === 'events') renderEventsTab(data.events);
@@ -368,6 +395,192 @@
       $('adminContent').innerHTML = `<div class="admin-content"><h2>Мэдээлэл уншиж чадсангүй</h2><p>${escapeHTML(error.message || 'Алдаа гарлаа')}</p><button class="admin-action" id="adminRetry">Дахин оролдох</button></div>`;
       $('adminRetry').addEventListener('click', renderAdminDashboard);
     }
+  }
+
+  const defaultMembershipFields = [
+    { id: 'full_name', key: 'full_name', label: 'Овог, нэр', type: 'text', placeholder: 'Овог, нэрээ оруулна уу', required: true, visible: true, maxLength: 100 },
+    { id: 'phone', key: 'phone', label: 'Утасны дугаар', type: 'tel', placeholder: '9900 0000', required: true, visible: true, maxLength: 30 },
+    { id: 'email', key: 'email', label: 'И-мэйл хаяг', type: 'email', placeholder: 'name@email.com', required: false, visible: true, maxLength: 120 },
+    { id: 'school', key: 'school', label: 'Сургууль / байгууллага', type: 'text', placeholder: 'Сургууль, байгууллагаа бичнэ үү', required: false, visible: true, maxLength: 120 },
+    { id: 'interest', key: 'interest', label: 'Оролцох сонирхол', type: 'select', placeholder: 'Сонголтоо хийнэ үү', required: false, visible: true, options: ['Ерөнхий сайн дурын ажил', 'Хүүхэд, залуусын үйл ажиллагаа', 'Ном, боловсролын төсөл', 'Байгаль орчин, тохижилт', 'Арга хэмжээ зохион байгуулах', 'Бусад'] },
+    { id: 'message', key: 'message', label: 'Нэмэлт мэдээлэл', type: 'textarea', placeholder: 'Оролцох хүсэл, сонирхлоо бичнэ үү...', required: false, visible: true, maxLength: 600 }
+  ];
+  const memberFieldTypes = ['text', 'tel', 'email', 'number', 'date', 'select', 'textarea'];
+
+  function getMembershipFormConfig(settings = {}) {
+    const saved = settings.memberForm && typeof settings.memberForm === 'object' ? settings.memberForm : {};
+    const inputFields = Array.isArray(saved.fields) && saved.fields.length ? saved.fields : defaultMembershipFields;
+    const fields = inputFields.slice(0, 20).map((field, index) => {
+      const id = String(field.id || `custom_${index + 1}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || `custom_${index + 1}`;
+      const type = memberFieldTypes.includes(field.type) ? field.type : 'text';
+      return {
+        id,
+        key: ['full_name', 'phone', 'email', 'school', 'interest', 'message'].includes(field.key) ? field.key : null,
+        label: String(field.label || `Шинэ талбар ${index + 1}`).slice(0, 100),
+        type,
+        placeholder: String(field.placeholder || '').slice(0, 180),
+        required: Boolean(field.required),
+        visible: field.visible !== false,
+        maxLength: Math.max(10, Math.min(Number(field.maxLength) || 500, 2000)),
+        options: Array.isArray(field.options) ? field.options.map((option) => String(option).slice(0, 120)).filter(Boolean).slice(0, 40) : []
+      };
+    });
+    return {
+      fields,
+      consentText: String(saved.consentText || 'Миний оруулсан мэдээллийг гишүүнчлэлийн хүсэлтийг шийдвэрлэхэд ашиглахыг зөвшөөрч байна.').slice(0, 500),
+      successMessage: String(saved.successMessage || 'Таны хүсэлт амжилттай бүртгэгдлээ. Манай баг тантай холбогдоно.').slice(0, 500),
+      submitLabel: String(saved.submitLabel || 'Хүсэлт илгээх').slice(0, 60)
+    };
+  }
+
+  function renderMembershipForm(settings = siteSettings) {
+    const form = $('memberForm');
+    if (!form) return;
+    const config = getMembershipFormConfig(settings);
+    const fields = config.fields.filter((field) => field.visible !== false);
+    const fieldMarkup = fields.map((field) => {
+      const id = `member-${field.id}`;
+      const required = field.required ? 'required' : '';
+      const requiredMark = field.required ? ' <i>*</i>' : '';
+      const common = `id="${escapeHTML(id)}" data-member-field="${escapeHTML(field.id)}" ${required} maxlength="${field.maxLength}" placeholder="${escapeHTML(field.placeholder)}"`;
+      let control = '';
+      if (field.type === 'textarea') {
+        control = `<textarea ${common} rows="3"></textarea>`;
+      } else if (field.type === 'select') {
+        const options = field.options.length ? field.options : ['Бусад'];
+        control = `<select id="${escapeHTML(id)}" data-member-field="${escapeHTML(field.id)}" ${required}><option value="">${escapeHTML(field.placeholder || 'Сонголтоо хийнэ үү')}</option>${options.map((option) => `<option value="${escapeHTML(option)}">${escapeHTML(option)}</option>`).join('')}</select>`;
+      } else {
+        const autocomplete = field.key === 'full_name' ? ' autocomplete="name"' : field.key === 'phone' ? ' autocomplete="tel"' : field.key === 'email' ? ' autocomplete="email"' : '';
+        control = `<input type="${escapeHTML(field.type)}" ${common}${autocomplete}>`;
+      }
+      return `<div class="member-dynamic-field"><label for="${escapeHTML(id)}">${escapeHTML(field.label)}${requiredMark}</label>${control}</div>`;
+    }).join('');
+    form.innerHTML = `${fieldMarkup}
+      <label class="consent"><input id="memberConsent" type="checkbox" required><span>${escapeHTML(config.consentText)} <i>*</i></span></label>
+      <button class="btn btn-form" id="memberSubmit" type="submit"><span>${escapeHTML(config.submitLabel)}</span><span class="btn-arrow">↗</span></button>
+      <div class="form-message" id="memberMessageStatus" role="status" aria-live="polite"></div>`;
+  }
+
+  function renderMembershipFormEditor() {
+    const area = $('adminTabContent');
+    const settings = { ...siteSettings };
+    const config = getMembershipFormConfig(settings);
+    let fields = config.fields.map((field) => ({ ...field, options: [...field.options] }));
+    const typeOptions = memberFieldTypes.map((type) => `<option value="${type}">${({text:'Богино текст',tel:'Утас',email:'И-мэйл',number:'Тоо',date:'Огноо',select:'Сонголтын жагсаалт',textarea:'Урт текст'})[type]}</option>`).join('');
+
+    const drawFields = () => {
+      area.querySelector('#membershipFields').innerHTML = fields.map((field, index) => `
+        <section class="member-field-editor" data-member-field-card data-field-id="${escapeHTML(field.id)}" data-field-key="${escapeHTML(field.key || '')}">
+          <div class="member-field-editor-head"><div><b>${index + 1}. ${escapeHTML(field.label)}</b><small>${field.key ? 'Үндсэн талбар' : 'Нэмэлт талбар'}</small></div>
+            <div class="member-field-order"><button type="button" class="admin-action secondary" data-field-move="-1" aria-label="Дээш зөөх" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" class="admin-action secondary" data-field-move="1" aria-label="Доош зөөх" ${index === fields.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="admin-action danger" data-field-remove>Устгах</button></div>
+          </div>
+          <div class="member-field-grid">
+            <div><label>Асуултын нэр</label><input data-field-prop="label" maxlength="100" value="${escapeHTML(field.label)}" required></div>
+            <div><label>Талбарын төрөл</label><select data-field-prop="type">${typeOptions.replace(`value="${field.type}"`, `value="${field.type}" selected`)}</select></div>
+            <div class="member-field-wide"><label>Жишээ / сануулах текст</label><input data-field-prop="placeholder" maxlength="180" value="${escapeHTML(field.placeholder)}"></div>
+            <label class="member-check"><input type="checkbox" data-field-prop="required" ${field.required ? 'checked' : ''}> Заавал бөглөх</label>
+            <label class="member-check"><input type="checkbox" data-field-prop="visible" ${field.visible !== false ? 'checked' : ''}> Сайт дээр харуулах</label>
+            ${field.type === 'select' ? `<div class="member-field-wide"><label>Сонголтууд (мөр бүрт нэг)</label><textarea data-field-prop="options" rows="4">${escapeHTML(field.options.join('\n'))}</textarea></div>` : ''}
+          </div>
+        </section>`).join('');
+    };
+
+    const collectFields = () => [...area.querySelectorAll('[data-member-field-card]')].map((card) => {
+      const prop = (name) => card.querySelector(`[data-field-prop="${name}"]`);
+      const type = prop('type').value;
+      const optionsNode = prop('options');
+      return {
+        id: card.dataset.fieldId,
+        key: card.dataset.fieldKey || null,
+        label: prop('label').value.trim(),
+        type,
+        placeholder: prop('placeholder').value.trim(),
+        required: prop('required').checked,
+        visible: prop('visible').checked,
+        maxLength: ({ full_name: 100, phone: 30, email: 120, school: 120, message: 600 })[card.dataset.fieldKey] || 500,
+        options: type === 'select' ? (optionsNode?.value || '').split('\n').map((item) => item.trim()).filter(Boolean).slice(0, 40) : []
+      };
+    });
+
+    area.innerHTML = `<form id="membershipBuilderForm" class="editor-form membership-builder-form">
+      <div class="admin-topbar"><div><h3>Гишүүнээр бүртгүүлэх маягт</h3><p>Энэ хэсгийг өөрчлөхөд бусад хуудас, цэс, зураг, цомогт нөлөөлөхгүй.</p></div><span class="admin-hint">Код бичихгүйгээр засах</span></div>
+      <div class="membership-builder-intro"><b>Маягтаа өөрийн хэрэгцээнд тохируул.</b><span>Асуултын нэр, талбарын төрөл, заавал бөглөх эсэх, дараалал, сонголтуудыг удирдаж болно. Шинэ талбарын хариулт бүртгэлтэй хамт хадгалагдана.</span></div>
+      <div class="member-builder-topfields">
+        <div><label for="builderFormTitle">Бүртгэлийн гарчиг</label><input id="builderFormTitle" maxlength="180" value="${escapeHTML(settings.formTitle || 'Гишүүнээр элсэх бүртгэл')}"></div>
+        <div><label for="builderFormIntro">Тайлбар</label><textarea id="builderFormIntro" rows="2" maxlength="1000">${escapeHTML(settings.formIntro || 'Мэдээллээ оруулаад хүсэлтээ илгээнэ үү.')}</textarea></div>
+      </div>
+      <div class="admin-topbar member-builder-title"><div><h3>Бүртгэлийн асуултууд</h3><p>Талбаруудыг дээш/доош зөөж дарааллыг солино.</p></div><button class="admin-action" type="button" id="addMemberField">＋ Талбар нэмэх</button></div>
+      <div id="membershipFields" class="membership-fields-list"></div>
+      <div class="member-builder-bottomfields">
+        <div><label for="builderConsent">Мэдээлэл ашиглах зөвшөөрлийн текст</label><textarea id="builderConsent" rows="3" maxlength="500">${escapeHTML(config.consentText)}</textarea><small>Зөвшөөрөл заавал тэмдэглэгдэхээр хэвээр байна.</small></div>
+        <div><label for="builderSuccess">Амжилттай илгээсний дараах мессеж</label><textarea id="builderSuccess" rows="3" maxlength="500">${escapeHTML(config.successMessage)}</textarea></div>
+        <div><label for="builderSubmitLabel">Илгээх товчны текст</label><input id="builderSubmitLabel" maxlength="60" value="${escapeHTML(config.submitLabel)}"></div>
+      </div>
+      <div class="appearance-actions"><button class="admin-action" type="submit" id="saveMembershipBuilder">Маягтыг хадгалах ↗</button><span>Хадгалсны дараа бүртгэлийн хэсэг шинэчлэгдэнэ.</span></div>
+      <div id="membershipBuilderMessage" class="form-message" role="status" aria-live="polite"></div>
+    </form>`;
+
+    drawFields();
+    $('addMemberField').addEventListener('click', () => {
+      fields = collectFields();
+      if (fields.length >= 20) { toast('Нэг маягтад 20 хүртэл талбар нэмж болно.'); return; }
+      fields.push({ id: `custom_${Date.now()}`, key: null, label: 'Шинэ асуулт', type: 'text', placeholder: '', required: false, visible: true, maxLength: 500, options: [] });
+      drawFields();
+    });
+    $('membershipFields').addEventListener('change', (event) => {
+      if (!event.target.matches('[data-field-prop="type"]')) return;
+      fields = collectFields();
+      drawFields();
+    });
+    $('membershipFields').addEventListener('click', (event) => {
+      const card = event.target.closest('[data-member-field-card]');
+      if (!card) return;
+      fields = collectFields();
+      const index = fields.findIndex((field) => field.id === card.dataset.fieldId);
+      if (event.target.closest('[data-field-remove]')) fields.splice(index, 1);
+      else if (event.target.closest('[data-field-move]')) {
+        const direction = Number(event.target.closest('[data-field-move]').dataset.fieldMove);
+        const nextIndex = index + direction;
+        if (nextIndex >= 0 && nextIndex < fields.length) [fields[index], fields[nextIndex]] = [fields[nextIndex], fields[index]];
+      } else return;
+      drawFields();
+    });
+    $('membershipBuilderForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = $('saveMembershipBuilder');
+      const message = $('membershipBuilderMessage');
+      button.disabled = true; button.textContent = 'Хадгалж байна...';
+      try {
+        const nextFields = collectFields();
+        if (!nextFields.length || !nextFields.some((field) => field.visible)) throw new Error('Сайт дээр харагдах дор хаяж нэг талбар үлдээнэ үү.');
+        if (nextFields.some((field) => !field.label)) throw new Error('Асуултын нэр хоосон байж болохгүй.');
+        if (nextFields.some((field) => field.type === 'select' && field.visible && !field.options.length)) throw new Error('Сонголтын талбарт дор хаяж нэг сонголт нэмнэ үү.');
+        const updated = {
+          ...siteSettings,
+          formTitle: $('builderFormTitle').value.trim() || 'Гишүүнээр элсэх бүртгэл',
+          formIntro: $('builderFormIntro').value.trim(),
+          memberForm: {
+            fields: nextFields,
+            consentText: $('builderConsent').value.trim() || config.consentText,
+            successMessage: $('builderSuccess').value.trim() || config.successMessage,
+            submitLabel: $('builderSubmitLabel').value.trim() || 'Хүсэлт илгээх'
+          }
+        };
+        const { error: saveError } = await db.from('site_settings').upsert({ id: 1, settings: updated });
+        if (saveError) throw saveError;
+        siteSettings = updated;
+        applyAppearance(updated);
+        message.textContent = 'Бүртгэлийн маягт амжилттай хадгалагдлаа.';
+        message.className = 'form-message success';
+        toast('Бүртгэлийн маягт шинэчлэгдлээ.');
+      } catch (saveError) {
+        console.error('Membership form settings save failed:', saveError);
+        message.textContent = saveError.message || 'Хадгалахад алдаа гарлаа.';
+        message.className = 'form-message error';
+      } finally {
+        button.disabled = false; button.textContent = 'Маягтыг хадгалах ↗';
+      }
+    });
   }
 
   const editLabels = {
@@ -437,6 +650,7 @@
   ];
 
   function applyAppearance(settings) {
+    siteSettings = settings && typeof settings === 'object' ? { ...settings } : {};
     for (const node of editNodes) {
       const key = node.dataset.edit;
       const value = settings[key];
@@ -459,6 +673,7 @@
       document.documentElement.style.setProperty('--forest', settings.dark);
       document.documentElement.style.setProperty('--forest-deep', settings.dark);
     }
+    renderMembershipForm(siteSettings);
   }
 
   async function loadAppearance() {
@@ -556,7 +771,11 @@
     }
     $('adminTabContent').innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ОГНОО</th><th>ГИШҮҮН</th><th>СОНИРХОЛ</th><th>ТӨЛӨВ</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => {
       const stateName = x.status === 'approved' ? 'Зөвшөөрсөн' : x.status === 'rejected' ? 'Татгалзсан' : 'Шинэ хүсэлт';
-      return `<tr><td>${escapeHTML(new Date(x.created_at).toLocaleDateString('mn-MN'))}</td><td><b>${escapeHTML(x.full_name)}</b><br>${escapeHTML(x.phone)}${x.email ? `<br>${escapeHTML(x.email)}` : ''}${x.school ? `<br>${escapeHTML(x.school)}` : ''}${x.message ? `<br><span style="color:#7b8e83">${escapeHTML(x.message)}</span>` : ''}</td><td>${escapeHTML(x.interest || '—')}</td><td><span class="status ${escapeHTML(x.status)}">${stateName}</span></td><td><div class="row-actions">${x.status !== 'approved' ? `<button class="admin-action" data-app-status="approved" data-id="${escapeHTML(x.id)}">Зөвшөөрөх</button>` : ''}${x.status !== 'rejected' ? `<button class="admin-action danger" data-app-status="rejected" data-id="${escapeHTML(x.id)}">Татгалзах</button>` : ''}</div></td></tr>`;
+      const submitted = x.form_data && typeof x.form_data === 'object' ? Object.values(x.form_data).filter((entry) => entry && typeof entry === 'object' && String(entry.value ?? '').trim()) : [];
+      const customAnswers = submitted.map((entry) => `<div class="application-answer"><b>${escapeHTML(entry.label || 'Хариулт')}:</b> ${escapeHTML(entry.value)}</div>`).join('');
+      const applicantName = x.full_name || submitted.find((entry) => /нэр|name/i.test(entry.label || ''))?.value || 'Нэр оруулаагүй';
+      const applicantPhone = x.phone || submitted.find((entry) => /утас|phone/i.test(entry.label || ''))?.value || '';
+      return `<tr><td>${escapeHTML(new Date(x.created_at).toLocaleDateString('mn-MN'))}</td><td><b>${escapeHTML(applicantName)}</b>${applicantPhone ? `<br>${escapeHTML(applicantPhone)}` : ''}${x.email ? `<br>${escapeHTML(x.email)}` : ''}${x.school ? `<br>${escapeHTML(x.school)}` : ''}${x.message ? `<br><span style="color:#7b8e83">${escapeHTML(x.message)}</span>` : ''}${customAnswers ? `<details class="application-answers"><summary>Бөглөсөн бүх мэдээлэл (${submitted.length})</summary>${customAnswers}</details>` : ''}</td><td>${escapeHTML(x.interest || '—')}</td><td><span class="status ${escapeHTML(x.status)}">${stateName}</span></td><td><div class="row-actions">${x.status !== 'approved' ? `<button class="admin-action" data-app-status="approved" data-id="${escapeHTML(x.id)}">Зөвшөөрөх</button>` : ''}${x.status !== 'rejected' ? `<button class="admin-action danger" data-app-status="rejected" data-id="${escapeHTML(x.id)}">Татгалзах</button>` : ''}</div></td></tr>`;
     }).join('')}</tbody></table></div>`;
     document.querySelectorAll('[data-app-status]').forEach((button) => button.addEventListener('click', async () => {
       const { error } = await db.from('member_applications').update({ status: button.dataset.appStatus }).eq('id', button.dataset.id);

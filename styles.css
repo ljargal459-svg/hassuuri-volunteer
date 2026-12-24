@@ -1623,3 +1623,50 @@ html[data-theme="dark"] .gallery-empty-note { border-color: #315748; color: #b9d
   .gallery-editor-heading { flex-direction: column; }
   .work-gallery-open { display: none; }
 }
+
+
+/* Membership form builder and dynamic public form */
+.member-dynamic-field { min-width: 0; }
+.member-dynamic-field + .member-dynamic-field { margin-top: 2px; }
+.member-dynamic-field label { display: block; margin: 13px 0 7px; color: #254c3b; font-size: 14px; font-weight: 800; }
+.member-dynamic-field label i { color: #0d9a77; font-style: normal; }
+.member-dynamic-field input, .member-dynamic-field textarea, .member-dynamic-field select { width: 100%; min-height: 54px; padding: 12px 14px; border: 1px solid #dfe8df; border-radius: 12px; background: #fbfcf9; color: #29483a; font: inherit; font-size: 16px; }
+.member-dynamic-field textarea { min-height: 96px; resize: vertical; }
+.member-dynamic-field input:focus, .member-dynamic-field textarea:focus, .member-dynamic-field select:focus { outline: 0; border-color: var(--green-bright); box-shadow: 0 0 0 3px rgba(21,155,120,.12); }
+.membership-builder-intro { display: grid; gap: 5px; padding: 16px 18px; margin: 14px 0 20px; border: 1px solid #dbe8d9; border-radius: 14px; background: #f3f8ef; color: #365a49; }
+.membership-builder-intro b { font-size: 15px; }
+.membership-builder-intro span { font-size: 13px; line-height: 1.7; }
+.member-builder-topfields, .member-builder-bottomfields { display: grid; gap: 13px; margin: 14px 0 20px; }
+.member-builder-topfields label, .member-builder-bottomfields label, .member-field-editor label { display: block; margin: 8px 0 6px; color: #365747; font-size: 13px; font-weight: 800; }
+.member-builder-topfields input, .member-builder-topfields textarea, .member-builder-bottomfields input, .member-builder-bottomfields textarea, .member-field-editor input:not([type=checkbox]), .member-field-editor textarea, .member-field-editor select { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #d7e3d8; border-radius: 9px; background: #fff; color: #213e31; font: inherit; font-size: 14px; }
+.member-builder-topfields textarea, .member-builder-bottomfields textarea, .member-field-editor textarea { resize: vertical; }
+.member-builder-bottomfields small { display: block; margin-top: 5px; color: #708779; font-size: 11px; }
+.member-builder-title { margin-top: 22px; }
+.membership-fields-list { display: grid; gap: 12px; }
+.member-field-editor { padding: 15px; border: 1px solid #dce7dd; border-radius: 13px; background: #fbfdf9; }
+.member-field-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #e5ece5; }
+.member-field-editor-head > div:first-child { display: grid; gap: 3px; }
+.member-field-editor-head b { color: #183d2e; font-size: 14px; }
+.member-field-editor-head small { color: #71877a; font-size: 11px; }
+.member-field-order { display: flex; flex-wrap: wrap; gap: 5px; }
+.member-field-order .admin-action { min-height: 31px; padding: 5px 9px; font-size: 12px; }
+.member-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding-top: 6px; }
+.member-field-wide { grid-column: 1 / -1; }
+.member-check { display: flex !important; align-items: center; gap: 8px; margin: 5px 0 !important; font-size: 12px !important; font-weight: 700 !important; }
+.member-check input { width: 17px; height: 17px; accent-color: #168467; }
+.application-answers { margin-top: 8px; font-size: 11px; }
+.application-answers summary { color: #138365; cursor: pointer; font-weight: 800; }
+.application-answer { margin: 4px 0; color: #516c5d; line-height: 1.5; overflow-wrap: anywhere; }
+html[data-theme="dark"] .membership-builder-intro { border-color: #315748; background: #102a23; color: #d9e9df; }
+html[data-theme="dark"] .member-field-editor { border-color: #315748; background: #102a23; }
+html[data-theme="dark"] .member-field-editor-head { border-color: #315748; }
+html[data-theme="dark"] .member-field-editor-head b, html[data-theme="dark"] .member-builder-topfields label, html[data-theme="dark"] .member-builder-bottomfields label, html[data-theme="dark"] .member-field-editor label { color: #e6f2e9; }
+html[data-theme="dark"] .member-builder-topfields input, html[data-theme="dark"] .member-builder-topfields textarea, html[data-theme="dark"] .member-builder-bottomfields input, html[data-theme="dark"] .member-builder-bottomfields textarea, html[data-theme="dark"] .member-field-editor input:not([type=checkbox]), html[data-theme="dark"] .member-field-editor textarea, html[data-theme="dark"] .member-field-editor select { border-color: #315748; background: #0a211b; color: #eff8f2; }
+html[data-theme="dark"] .application-answer { color: #bbd0c3; }
+@media (max-width: 640px) {
+  .member-field-editor-head { align-items: flex-start; flex-direction: column; }
+  .member-field-grid { grid-template-columns: 1fr; }
+  .member-field-wide { grid-column: auto; }
+  .member-field-order { width: 100%; }
+  .member-field-order .admin-action { flex: 1; }
+}
