@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#103d32">
+  <meta name="theme-color" content="#f6f8f3">
+  <script>try{const t=localStorage.getItem("hassuuri-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
   <meta name="description" content="Хассуурь сангийн дэргэдэх сайн дурын клуб. Сайн үйлсийг хамтдаа бүтээе.">
   <title>Хассуурь сан | Сайн дурын клуб</title>
   <link rel="icon" href="/assets/logo.webp" type="image/webp">
@@ -15,8 +16,11 @@
   <script src="config.js"></script>
   <script defer src="app.js"></script>
   <script defer src="v5.js"></script>
+  <script defer src="v6.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#home">Үндсэн агуулга руу очих</a>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   <div class="announcement" aria-label="Клубын мэдээлэл">
     <div class="ticker-viewport" aria-hidden="true">
       <div class="ticker-track">
@@ -46,6 +50,7 @@
       <a href="#events">Арга хэмжээ</a>
       <a href="#join">Гишүүнээр элсэх</a>
       <button class="nav-admin" id="adminOpen" type="button"><span class="admin-dot"></span> Админ</button>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Харанхуй горимд шилжих" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Харанхуй</span></button>
     </nav>
   </header>
 
