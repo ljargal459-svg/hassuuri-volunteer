@@ -113,9 +113,9 @@
       const date = item.happened_on ? formatDate(item.happened_on) : 'Сайн дурын үйл ажиллагаа';
       const image = item.cover_url
         ? `<img src="${escapeHTML(item.cover_url)}" alt="${escapeHTML(item.title)}" loading="lazy">`
-        : '<div class="photo-placeholder">✳</div>';
+        : '<div class="photo-placeholder"><img src="/assets/logo.webp" alt="Хассуурь сан" loading="lazy"></div>';
       return `<article class="work-card" role="button" tabindex="0" data-project="${escapeHTML(item.id)}" aria-label="${escapeHTML(item.title)} дэлгэрэнгүй үзэх">
-        <div class="work-photo">${image}<span class="work-tag">VOLUNTEER ACTION</span></div>
+        <div class="work-photo">${image}<span class="work-tag">САЙН ДУРЫН АЖИЛ</span></div>
         <div class="work-body"><div class="work-date">${escapeHTML(date)}</div><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.description)}</p></div>
         <div class="work-more"><span>ДЭЛГЭРЭНГҮЙ ҮЗЭХ</span><span>↗</span></div>
       </article>`;
@@ -135,9 +135,9 @@
     if (!item) return;
     const image = item.cover_url
       ? `<div class="detail-cover"><img src="${escapeHTML(item.cover_url)}" alt="${escapeHTML(item.title)}"></div>`
-      : '<div class="detail-cover"><div class="photo-placeholder">✳</div></div>';
+      : '<div class="detail-cover"><div class="photo-placeholder"><img src="/assets/logo.webp" alt="Хассуурь сан"></div></div>';
     $('detailContent').innerHTML = `<div class="detail-content">${image}
-      <div class="detail-meta">${escapeHTML(item.happened_on ? formatDate(item.happened_on) : 'VOLUNTEER CLUB')} ${item.location ? ` · ${escapeHTML(item.location)}` : ''}</div>
+      <div class="detail-meta">${escapeHTML(item.happened_on ? formatDate(item.happened_on) : 'САЙН ДУРЫН КЛУБ')} ${item.location ? ` · ${escapeHTML(item.location)}` : ''}</div>
       <h2>${escapeHTML(item.title)}</h2><p>${escapeHTML(item.description)}</p></div>`;
     showDialog('detailDialog');
   }
@@ -319,10 +319,10 @@
   }
 
   const editLabels = {
-    announcementText: 'Дээд урсдаг мэдээлэл 1',
-    tickerText2: 'Дээд урсдаг мэдээлэл 2',
-    tickerText3: 'Дээд урсдаг мэдээлэл 3',
-    tickerText4: 'Дээд урсдаг мэдээлэл 4',
+    announcementText: 'Дээд тууз — эхний мэдээлэл',
+    tickerText2: 'Дээд тууз — хоёр дахь мэдээлэл',
+    tickerText3: 'Дээд тууз — гурав дахь мэдээлэл',
+    tickerText4: 'Дээд тууз — дөрөв дэх мэдээлэл',
     brandTitle: 'Логоны хажуугийн нэр',
     brandSubtitle: 'Логоны доод тайлбар',
     heroKicker: 'Нүүрний жижиг гарчиг',
