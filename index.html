@@ -14,13 +14,22 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="v5.js"></script>
 </head>
 <body>
-  <div class="announcement">
-    <span class="announcement-mark" aria-hidden="true">✳</span>
-    <span data-edit="announcementText">САЙН ҮЙЛСИЙГ ХАМТДАА БҮТЭЭЕ</span>
-    <span class="announcement-divider">/</span>
-    <span class="announcement-muted">Хассуурь сангийн дэргэдэх сайн дурын клуб</span>
+  <div class="announcement" aria-label="Клубын мэдээлэл">
+    <div class="ticker-viewport" aria-hidden="true">
+      <div class="ticker-track">
+        <span class="ticker-message"><i>✳</i><span data-edit="announcementText">САЙН ҮЙЛСИЙГ ХАМТДАА БҮТЭЭЕ</span></span>
+        <span class="ticker-message"><i>✦</i><span data-edit="tickerText2">САЙН САНААГ БОДИТ АЖИЛ БОЛГОЁ</span></span>
+        <span class="ticker-message"><i>✳</i><span data-edit="tickerText3">ХАМТДАА СУРАЛЦАЖ, ХАМТДАА ХӨГЖЬЕ</span></span>
+        <span class="ticker-message"><i>✦</i><span data-edit="tickerText4">САЙН ДУРЫН КЛУБТ НЭГДЭЭРЭЙ</span></span>
+        <span class="ticker-message"><i>✳</i><span data-edit="announcementText">САЙН ҮЙЛСИЙГ ХАМТДАА БҮТЭЭЕ</span></span>
+        <span class="ticker-message"><i>✦</i><span data-edit="tickerText2">САЙН САНААГ БОДИТ АЖИЛ БОЛГОЁ</span></span>
+        <span class="ticker-message"><i>✳</i><span data-edit="tickerText3">ХАМТДАА СУРАЛЦАЖ, ХАМТДАА ХӨГЖЬЕ</span></span>
+        <span class="ticker-message"><i>✦</i><span data-edit="tickerText4">САЙН ДУРЫН КЛУБТ НЭГДЭЭРЭЙ</span></span>
+      </div>
+    </div>
     <a href="#join" class="announcement-link">НЭГДЭХ <span>↗</span></a>
   </div>
 
@@ -41,18 +50,18 @@
   </header>
 
   <main>
-    <section class="hero" id="home">
+    <section class="hero" id="home" data-reveal>
       <div class="hero-orb hero-orb-one"></div><div class="hero-orb hero-orb-two"></div>
       <div class="hero-inner">
         <div class="hero-copy">
           <div class="eyebrow"><span class="eyebrow-line"></span><span data-edit="heroKicker">ХАССУУРЬ САН · САЙН ДУРЫН КЛУБ</span></div>
           <h1 data-edit="heroTitle">Сайн үйлсийг<br><em>хамтдаа</em> бүтээе.</h1>
-          <p class="hero-description" data-edit="heroIntro">Бид бусдад туслах хүсэлтэй хүүхэд, залуусыг нэгтгэж, нийгэмдээ хэрэгтэй санаачилгыг бодит ажил болгодог.</p>
+          <p class="hero-description" data-edit="heroIntro">Хүүхэд, залуусын сайн санаа, идэвх оролцоог нэгтгэн нийгэмдээ хэрэгтэй ажлыг хамтдаа бүтээдэг хамт олон.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#join"><span data-edit="heroPrimaryButton">Клубт нэгдэх</span><span class="btn-arrow">↗</span></a>
             <a class="btn btn-outline" href="#works"><span data-edit="heroSecondaryButton">Бидний ажлууд</span><span class="btn-arrow">↓</span></a>
           </div>
-          <div class="hero-footnote"><span class="footnote-icon">✳</span><span data-edit="heroNote">Нэг хүний оролцоо олон хүний амьдралд эерэг өөрчлөлт авчирна.</span></div>
+          <div class="hero-footnote"><span class="footnote-icon">✳</span><span data-edit="heroNote">Өөрчлөлт том байх албагүй. Сайн үйлс жижиг алхмаас эхэлдэг.</span></div>
         </div>
 
         <div class="hero-visual">
@@ -78,7 +87,19 @@
       </div>
     </section>
 
-    <section class="section about-section" id="about">
+    <section class="join-steps" aria-label="Клубт нэгдэх дараалал" data-reveal>
+      <div class="join-steps-head">
+        <span class="section-eyebrow">ЭНГИЙН 3 АЛХАМ</span>
+        <h2>Сайн үйлсэд нэгдэхэд <em>амархан.</em></h2>
+      </div>
+      <div class="join-steps-grid">
+        <article class="join-step"><span class="join-step-number">01</span><div class="join-step-icon">✎</div><h3>Хүсэлтээ илгээх</h3><p>Гишүүнчлэлийн маягтаа бөглөж бидэнд илгээнэ.</p></article>
+        <article class="join-step"><span class="join-step-number">02</span><div class="join-step-icon">↗</div><h3>Бидэнтэй холбогдох</h3><p>Манай баг таны хүсэлтийн дагуу эргэн холбогдоно.</p></article>
+        <article class="join-step"><span class="join-step-number">03</span><div class="join-step-icon">♡</div><h3>Сайн үйлсэд оролцох</h3><p>Өөрийн сонирхолд тохирсон үйл ажиллагаанд нэгдэнэ.</p></article>
+      </div>
+    </section>
+
+    <section class="section about-section" id="about" data-reveal>
       <div class="section-topline"><span class="section-eyebrow">01 / БИДНИЙ ТУХАЙ</span><span class="section-side-note">WHO WE ARE</span></div>
       <div class="about-layout">
         <div class="about-heading"><h2 data-edit="aboutTitle">Сайн дурын оролцооноос<br><em>том өөрчлөлт</em> эхэлдэг.</h2><div class="heading-accent"></div></div>
@@ -91,7 +112,7 @@
       </div>
     </section>
 
-    <section class="works-section" id="works">
+    <section class="works-section" id="works" data-reveal>
       <div class="section works-inner">
         <div class="section-topline"><span class="section-eyebrow">02 / БИДНИЙ ОРОЛЦОО</span><span class="section-side-note">MADE WITH HEART</span></div>
         <div class="section-heading-row"><div><h2 data-edit="worksTitle">Хийсэн ажлууд,<br><em>үлдээсэн мөр.</em></h2><p class="section-description" data-edit="worksIntro">Клубын хэрэгжүүлсэн сайн дурын ажил, уулзалт, санаачилгууд.</p></div><span class="count-pill" id="workCount">0 ажил</span></div>
@@ -101,7 +122,7 @@
       </div>
     </section>
 
-    <section class="events-section" id="events">
+    <section class="events-section" id="events" data-reveal>
       <div class="section event-inner">
         <div class="section-topline"><span class="section-eyebrow section-eyebrow-light">03 / КАЛЕНДАРЬ</span><span class="section-side-note section-side-note-light">UPCOMING ACTIVITIES</span></div>
         <div class="section-heading-row"><div><h2 data-edit="eventsTitle">Удахгүй болох<br><em>арга хэмжээ.</em></h2><p class="section-description light-description" data-edit="eventsIntro">Клубын дараагийн уулзалт, сайн дурын ажил, нээлттэй арга хэмжээнүүд.</p></div><span class="count-pill count-pill-light" id="eventCount">0 арга хэмжээ</span></div>
@@ -110,7 +131,7 @@
       </div>
     </section>
 
-    <section class="join-section" id="join">
+    <section class="join-section" id="join" data-reveal>
       <div class="join-copy"><div class="section-topline"><span class="section-eyebrow">04 / БИДЭНД НЭГДЭЭРЭЙ</span><span class="section-side-note">BE PART OF IT</span></div><h2 data-edit="joinTitle">Таны оролцоо<br><em>бидэнд чухал.</em></h2><p data-edit="joinIntro">Сайн дурын ажилд оролцох хүсэлтэй бол бүртгэлийн хүсэлтээ илгээгээрэй. Манай баг тантай холбогдоно.</p><div class="join-points"><span><b>✓</b><span data-edit="joinBenefit1">Шинэ хүмүүстэй танилцах</span></span><span><b>✓</b><span data-edit="joinBenefit2">Нийгэмд хэрэгтэй ажилд оролцох</span></span><span><b>✓</b><span data-edit="joinBenefit3">Туршлага, ур чадвараа хөгжүүлэх</span></span></div><div class="join-stamp"><span>JOIN</span><b>THE<br>TEAM</b><span>✳</span></div></div>
       <div class="join-form-card"><div class="form-card-header"><div><span class="form-kicker">MEMBERSHIP / VOLUNTEER CLUB</span><h3 data-edit="formTitle">Гишүүнээр элсэх хүсэлт</h3><p data-edit="formIntro">Доорх мэдээллийг бөглөөд илгээнэ үү.</p></div><span class="form-card-icon">↗</span></div>
         <form id="memberForm">
@@ -125,7 +146,7 @@
       </div>
     </section>
 
-    <section class="contact-section" id="contact">
+    <section class="contact-section" id="contact" data-reveal>
       <div class="contact-brand"><img data-edit="contactLogo" src="/assets/logo.webp" alt="Хассуурь сангийн лого"></div>
       <div class="contact-main"><span class="section-eyebrow">ХОЛБОО БАРИХ</span><h2 data-edit="contactTitle">Сайн үйлсийг хамтдаа бүтээе.</h2><p data-edit="contactIntro">Хассуурь сангийн дэргэдэх Volunteer Club</p><p class="contact-address" data-edit="address">Баянгол дүүрэг, 19-р хороо, 25-р эмийн сангаас Модны 2 руу эргэх гэрлэн дохионы чанх зүүн талд.</p></div>
       <div class="contact-side"><span class="contact-label">УТАС / ХОЛБОО БАРИХ</span><a data-edit="contactPhone" href="tel:77779192">7777-9192</a><span class="contact-social" data-edit="contactSocial">Хассуурь сан · Volunteer Club</span><a class="contact-cta" href="#join">НЭГДЭХ ХҮСЭЛТ <span>↗</span></a></div>
@@ -136,6 +157,7 @@
 
   <dialog class="detail-dialog" id="detailDialog"><button class="dialog-x" data-close="detailDialog" aria-label="Хаах">×</button><div id="detailContent"></div></dialog>
   <dialog class="admin-dialog" id="adminDialog"><button class="dialog-x" data-close="adminDialog" aria-label="Хаах">×</button><div id="adminContent"></div></dialog>
+  <button class="back-to-top" id="backToTop" type="button" aria-label="Хуудасны эхэнд очих">↑</button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="demo-banner hidden" id="demoBanner">ТЕСТ ХУВИЛБАР — онлайн тохиргоо шалгаж байна.</div>
 </body>

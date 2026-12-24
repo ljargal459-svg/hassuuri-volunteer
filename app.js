@@ -319,7 +319,10 @@
   }
 
   const editLabels = {
-    announcementText: 'Дээд мэдэгдлийн текст',
+    announcementText: 'Дээд урсдаг мэдээлэл 1',
+    tickerText2: 'Дээд урсдаг мэдээлэл 2',
+    tickerText3: 'Дээд урсдаг мэдээлэл 3',
+    tickerText4: 'Дээд урсдаг мэдээлэл 4',
     brandTitle: 'Логоны хажуугийн нэр',
     brandSubtitle: 'Логоны доод тайлбар',
     heroKicker: 'Нүүрний жижиг гарчиг',
@@ -374,7 +377,7 @@
   }
   document.querySelectorAll('img[data-edit="brandLogo"], img[data-edit="heroPhoto"], img[data-edit="contactLogo"]').forEach(bindLogoFallback);
   const textGroups = [
-    ['Нүүр хуудас', ['announcementText', 'brandTitle', 'brandSubtitle', 'heroKicker', 'heroTitle', 'heroIntro', 'heroPrimaryButton', 'heroSecondaryButton', 'heroNote', 'heroVisualTitle', 'heroFloatingTitle', 'heroFloatingText']],
+    ['Нүүр хуудас', ['announcementText', 'tickerText2', 'tickerText3', 'tickerText4', 'brandTitle', 'brandSubtitle', 'heroKicker', 'heroTitle', 'heroIntro', 'heroPrimaryButton', 'heroSecondaryButton', 'heroNote', 'heroVisualTitle', 'heroFloatingTitle', 'heroFloatingText']],
     ['Бидний тухай ба үнэт зүйл', ['aboutTitle', 'aboutIntro', 'stat1Title', 'stat1Text', 'stat2Title', 'stat2Text', 'stat3Title', 'stat3Text', 'stat4Title', 'stat4Text', 'value1Title', 'value1Text', 'value2Title', 'value2Text', 'value3Title', 'value3Text']],
     ['Хийсэн ажил ба арга хэмжээ', ['worksTitle', 'worksIntro', 'eventsTitle', 'eventsIntro']],
     ['Гишүүнчлэл', ['joinTitle', 'joinIntro', 'joinBenefit1', 'joinBenefit2', 'joinBenefit3', 'formTitle', 'formIntro']],
