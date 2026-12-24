@@ -1482,3 +1482,50 @@ html[data-theme="dark"] .event-empty {
   .consent { font-size: 12px !important; }
   .footer-copy { font-size: 11px; line-height: 1.6; }
 }
+
+
+/* V6.2 — make the emblem in the floating hero card unmistakable */
+.floating-note {
+  z-index: 4;
+  gap: 12px;
+  min-width: 255px;
+  max-width: min(320px, calc(100vw - 48px));
+  padding: 13px 18px 13px 13px;
+}
+.floating-note-logo {
+  width: 54px;
+  height: 42px;
+  flex: 0 0 54px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 2px;
+  border: 1px solid rgba(12, 83, 63, .16);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(4, 42, 31, .10);
+}
+.floating-note-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+.floating-note-copy { min-width: 0; }
+.floating-note b { color: #123c30; font-size: 14px; line-height: 1.35; }
+.floating-note small { color: #49695a; font-size: 12px; line-height: 1.45; }
+html[data-theme="dark"] .floating-note-logo { background: #fff; border-color: rgba(255,255,255,.35); }
+html[data-theme="dark"] .floating-note b { color: #123c30; }
+html[data-theme="dark"] .floating-note small { color: #49695a; }
+@media (max-width: 560px) {
+  .floating-note {
+    min-width: 0;
+    max-width: min(245px, calc(100vw - 40px));
+    gap: 9px;
+    padding: 9px 12px 9px 9px;
+  }
+  .floating-note-logo { width: 43px; height: 34px; flex-basis: 43px; border-radius: 8px; }
+  .floating-note b { font-size: 12px; }
+  .floating-note small { font-size: 10px; }
+}
