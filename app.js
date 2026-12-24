@@ -883,18 +883,33 @@
       $('adminTabContent').innerHTML = '<div class="empty-state">Одоогоор гишүүнээр элсэх хүсэлт ирээгүй байна.</div>';
       return;
     }
-    $('adminTabContent').innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ОГНОО</th><th>ГИШҮҮН</th><th>СОНИРХОЛ</th><th>ТӨЛӨВ</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => {
+    $('adminTabContent').innerHTML = `<div class="admin-topbar"><span class="admin-hint">"Устгах" үйлдэл нь гишүүний хүсэлт болон түүнтэй холбоотой цаг, амжилтын бүртгэлийг бүрмөсөн арилгана.</span></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ОГНОО</th><th>ГИШҮҮН</th><th>СОНИРХОЛ</th><th>ТӨЛӨВ</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody>${items.map((x) => {
       const stateName = x.status === 'approved' ? 'Зөвшөөрсөн' : x.status === 'rejected' ? 'Татгалзсан' : 'Шинэ хүсэлт';
       const submitted = x.form_data && typeof x.form_data === 'object' ? Object.values(x.form_data).filter((entry) => entry && typeof entry === 'object' && String(entry.value ?? '').trim()) : [];
       const customAnswers = submitted.map((entry) => `<div class="application-answer"><b>${escapeHTML(entry.label || 'Хариулт')}:</b> ${escapeHTML(entry.value)}</div>`).join('');
       const applicantName = x.full_name || submitted.find((entry) => /нэр|name/i.test(entry.label || ''))?.value || 'Нэр оруулаагүй';
       const applicantPhone = x.phone || submitted.find((entry) => /утас|phone/i.test(entry.label || ''))?.value || '';
-      return `<tr><td>${escapeHTML(new Date(x.created_at).toLocaleDateString('mn-MN'))}</td><td><b>${escapeHTML(applicantName)}</b>${applicantPhone ? `<br>${escapeHTML(applicantPhone)}` : ''}${x.email ? `<br>${escapeHTML(x.email)}` : ''}${x.school ? `<br>${escapeHTML(x.school)}` : ''}${x.message ? `<br><span style="color:#7b8e83">${escapeHTML(x.message)}</span>` : ''}${customAnswers ? `<details class="application-answers"><summary>Бөглөсөн бүх мэдээлэл (${submitted.length})</summary>${customAnswers}</details>` : ''}</td><td>${escapeHTML(x.interest || '—')}</td><td><span class="status ${escapeHTML(x.status)}">${stateName}</span></td><td><div class="row-actions">${x.status !== 'approved' ? `<button class="admin-action" data-app-status="approved" data-id="${escapeHTML(x.id)}">Зөвшөөрөх</button>` : ''}${x.status !== 'rejected' ? `<button class="admin-action danger" data-app-status="rejected" data-id="${escapeHTML(x.id)}">Татгалзах</button>` : ''}</div></td></tr>`;
+      return `<tr><td>${escapeHTML(new Date(x.created_at).toLocaleDateString('mn-MN'))}</td><td><b>${escapeHTML(applicantName)}</b>${applicantPhone ? `<br>${escapeHTML(applicantPhone)}` : ''}${x.email ? `<br>${escapeHTML(x.email)}` : ''}${x.school ? `<br>${escapeHTML(x.school)}` : ''}${x.message ? `<br><span style="color:#7b8e83">${escapeHTML(x.message)}</span>` : ''}${customAnswers ? `<details class="application-answers"><summary>Бөглөсөн бүх мэдээлэл (${submitted.length})</summary>${customAnswers}</details>` : ''}</td><td>${escapeHTML(x.interest || '—')}</td><td><span class="status ${escapeHTML(x.status)}">${stateName}</span></td><td><div class="row-actions">${x.status !== 'approved' ? `<button class="admin-action" data-app-status="approved" data-id="${escapeHTML(x.id)}">Зөвшөөрөх</button>` : ''}${x.status !== 'rejected' ? `<button class="admin-action danger" data-app-status="rejected" data-id="${escapeHTML(x.id)}">Татгалзах</button>` : ''}<button class="admin-action danger" type="button" data-delete-application="${escapeHTML(x.id)}" aria-label="${escapeHTML(applicantName)} гишүүний бүртгэлийг устгах">Устгах</button></div></td></tr>`;
     }).join('')}</tbody></table></div>`;
     document.querySelectorAll('[data-app-status]').forEach((button) => button.addEventListener('click', async () => {
+      button.disabled = true;
       const { error } = await db.from('member_applications').update({ status: button.dataset.appStatus }).eq('id', button.dataset.id);
-      if (error) { toast('Төлөв шинэчилж чадсангүй.'); return; }
+      if (error) { toast(error.message || 'Төлөв шинэчилж чадсангүй.'); button.disabled = false; return; }
       toast('Хүсэлтийн төлөв шинэчлэгдлээ.'); renderAdminDashboard();
+    }));
+    document.querySelectorAll('[data-delete-application]').forEach((button) => button.addEventListener('click', async () => {
+      const item = items.find((entry) => String(entry.id) === button.dataset.deleteApplication);
+      if (!item) return;
+      const name = item.full_name || 'Энэ гишүүн';
+      const confirmed = window.confirm(`${name}-ийн гишүүнээр элсэх бүртгэлийг бүрмөсөн устгах уу? Үүнтэй холбоотой профайл холбоос, сайн дурын ажилласан цаг, амжилт болон сертификатын бүртгэл хамт устна. Нэвтрэх хэрэглэгчийн данс өөрөө устахгүй.`);
+      if (!confirmed) return;
+      button.disabled = true;
+      const { data, error } = await db.from('member_applications').delete().eq('id', item.id).select('id');
+      if (error) { toast(error.message || 'Бүртгэл устгаж чадсангүй.'); button.disabled = false; return; }
+      if (!data?.length) { toast('Бүртгэл олдсонгүй эсвэл устгах эрх хүрэхгүй байна.'); button.disabled = false; return; }
+      toast('Гишүүний бүртгэл болон түүнтэй холбоотой мэдээллийг устгалаа.');
+      await loadPublicData();
+      renderAdminDashboard();
     }));
   }
 
@@ -928,7 +943,7 @@
       <div class="event-reg-stats"><article><small>ИДЭВХТЭЙ БҮРТГЭЛ</small><strong>${activeCount}</strong><span>оролцогч</span></article><article><small>ЦУЦАЛСАН БҮРТГЭЛ</small><strong>${cancelledCount}</strong><span>бүртгэл</span></article><article><small>НИЙТ БҮРТГЭЛ</small><strong>${registrations.length}</strong><span>мэдээлэл</span></article></div>
       <div class="event-reg-filters"><label for="registrationEventFilter">Арга хэмжээгээр шүүх</label><select id="registrationEventFilter">${options}</select><label for="registrationSearch">Оролцогч хайх</label><input type="search" id="registrationSearch" placeholder="Нэр, утас, и-мэйлээр хайх…"></div>
       <div class="admin-table-wrap"><table class="admin-table event-registrations-table"><thead><tr><th>АРГА ХЭМЖЭЭ</th><th>ОРОЛЦОГЧ</th><th>ХОЛБОО БАРИХ</th><th>БҮРТГҮҮЛСЭН</th><th>ТӨЛӨВ</th><th>ҮЙЛДЭЛ</th></tr></thead><tbody id="eventRegistrationRows"></tbody></table></div>
-      <p class="event-reg-footnote">Оролцогчдын хувийн мэдээллийг зөвхөн бүртгэл зохион байгуулах зорилгоор ашиглана.</p>`;
+      <p class="event-reg-footnote">Оролцогчдын хувийн мэдээллийг зөвхөн бүртгэл зохион байгуулах зорилгоор ашиглана. "Цуцлах" нь бүртгэлийг хадгална, "Устгах" нь бүрмөсөн арилгана.</p>`;
     const renderRows = () => {
       const eventFilter = $('registrationEventFilter').value;
       const query = $('registrationSearch').value.trim().toLocaleLowerCase('mn-MN');
@@ -941,7 +956,7 @@
       $('eventRegistrationRows').innerHTML = filtered.map((item) => {
         const event = eventItems.find((entry) => String(entry.id) === String(item.event_id));
         const active = item.status === 'registered';
-        return `<tr><td><b>${escapeHTML(event?.title || 'Устгасан арга хэмжээ')}</b><br><small>${escapeHTML(event?.event_date ? formatDate(event.event_date) : '')}</small></td><td><b>${escapeHTML(item.full_name)}</b>${item.note ? `<br><small>${escapeHTML(item.note)}</small>` : ''}</td><td>${escapeHTML(item.phone)}${item.email ? `<br>${escapeHTML(item.email)}` : ''}</td><td>${escapeHTML(new Date(item.created_at).toLocaleString('mn-MN'))}</td><td><span class="status ${active ? 'approved' : 'rejected'}">${active ? 'Бүртгэлтэй' : 'Цуцалсан'}</span></td><td><button type="button" class="admin-action ${active ? 'danger' : 'secondary'}" data-registration-status="${escapeHTML(item.id)}" data-next-status="${active ? 'cancelled' : 'registered'}">${active ? 'Цуцлах' : 'Сэргээх'}</button></td></tr>`;
+        return `<tr><td><b>${escapeHTML(event?.title || 'Устгасан арга хэмжээ')}</b><br><small>${escapeHTML(event?.event_date ? formatDate(event.event_date) : '')}</small></td><td><b>${escapeHTML(item.full_name)}</b>${item.note ? `<br><small>${escapeHTML(item.note)}</small>` : ''}</td><td>${escapeHTML(item.phone)}${item.email ? `<br>${escapeHTML(item.email)}` : ''}</td><td>${escapeHTML(new Date(item.created_at).toLocaleString('mn-MN'))}</td><td><span class="status ${active ? 'approved' : 'rejected'}">${active ? 'Бүртгэлтэй' : 'Цуцалсан'}</span></td><td><div class="row-actions"><button type="button" class="admin-action ${active ? 'danger' : 'secondary'}" data-registration-status="${escapeHTML(item.id)}" data-next-status="${active ? 'cancelled' : 'registered'}">${active ? 'Цуцлах' : 'Сэргээх'}</button><button type="button" class="admin-action danger" data-delete-registration="${escapeHTML(item.id)}">Устгах</button></div></td></tr>`;
       }).join('') || '<tr><td colspan="6">Тохирох бүртгэл олдсонгүй.</td></tr>';
       $('eventRegistrationRows').querySelectorAll('[data-registration-status]').forEach((button) => button.addEventListener('click', async () => {
         const target = registrations.find((entry) => String(entry.id) === button.dataset.registrationStatus);
@@ -952,6 +967,17 @@
         const { error } = await db.from('event_registrations').update({ status: next }).eq('id', target.id);
         if (error) { toast(error.message || 'Бүртгэлийн төлөв өөрчилж чадсангүй.'); button.disabled = false; return; }
         toast(next === 'cancelled' ? 'Бүртгэлийг цуцаллаа.' : 'Бүртгэлийг сэргээлээ.');
+        renderAdminDashboard();
+      }));
+      $('eventRegistrationRows').querySelectorAll('[data-delete-registration]').forEach((button) => button.addEventListener('click', async () => {
+        const target = registrations.find((entry) => String(entry.id) === button.dataset.deleteRegistration);
+        if (!target) return;
+        if (!window.confirm(`${target.full_name}-ийн арга хэмжээний бүртгэлийг бүрмөсөн устгах уу? Энэ үйлдлийг буцаах боломжгүй.`)) return;
+        button.disabled = true;
+        const { data, error } = await db.from('event_registrations').delete().eq('id', target.id).select('id');
+        if (error) { toast(error.message || 'Арга хэмжээний бүртгэл устгаж чадсангүй.'); button.disabled = false; return; }
+        if (!data?.length) { toast('Бүртгэл олдсонгүй эсвэл устгах эрх хүрэхгүй байна.'); button.disabled = false; return; }
+        toast('Арга хэмжээний бүртгэлийг бүрмөсөн устгалаа.');
         renderAdminDashboard();
       }));
     };

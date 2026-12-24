@@ -371,7 +371,7 @@
         <article><small>БҮРТГЭСЭН АЖИЛ</small><strong>${totalActivities}</strong></article>
       </div>
       <section class="mp-admin-list-section">
-        <div class="mp-section-heading"><div><span class="mp-eyebrow">ГИШҮҮДИЙН ЖАГСААЛТ</span><h3>Удирдах гишүүнээ сонгох</h3><p>Нэр эсвэл и-мэйлээр хайж, мэдээллийг нь харах гишүүнээ сонгоно.</p></div><span class="mp-count-badge">${members.length} гишүүн</span></div>
+        <div class="mp-section-heading"><div><span class="mp-eyebrow">ГИШҮҮДИЙН ЖАГСААЛТ</span><h3>Гишүүдийн жагсаалт</h3><p>Нэр эсвэл и-мэйлээр хайж мэдээллийг удирдана. Устгах үйлдэлтэй холбоотой цаг, амжилтын түүх хамт арилна.</p></div><span class="mp-count-badge">${members.length} гишүүн</span></div>
         <label class="mp-search"><span>⌕</span><input type="search" placeholder="Гишүүний нэр, и-мэйл хайх…" data-member-search></label>
         <div class="mp-member-list" data-member-list>${members.map(memberRow).join('') || '<div class="mp-empty">Одоогоор зөвшөөрөгдсөн гишүүн алга байна.</div>'}</div>
       </section>
@@ -386,6 +386,9 @@
     body.querySelectorAll('[data-open-member]').forEach((button) => {
       button.addEventListener('click', () => adminMemberDetail(button.dataset.openMember));
     });
+    body.querySelectorAll('[data-delete-member]').forEach((button) => {
+      button.addEventListener('click', () => deleteMemberApplication(button.dataset.deleteMember, button.dataset.memberName));
+    });
   }
 
   function memberRow(member) {
@@ -397,7 +400,7 @@
         ${photo ? `<img class="mp-member-avatar" src="${esc(photo)}" alt="">` : `<span class="mp-member-avatar mp-avatar-placeholder">${esc(initials(member.full_name))}</span>`}
         <div class="mp-member-main"><strong>${esc(member.full_name || 'Нэргүй гишүүн')}</strong><small>${esc(member.email || 'И-мэйл бүртгэлгүй')}</small><span class="mp-member-sub"><span>${esc(memberLevel)}</span><span>${number(hours)} цаг</span><span>${Number(member.activity_count || 0)} ажил</span></span></div>
         <span class="mp-account-status ${member.has_account ? 'is-active' : ''}">${member.has_account ? 'Эрх нээсэн' : 'Нэвтрээгүй'}</span>
-        <button class="mp-button mp-button-outline" type="button" data-open-member="${esc(member.application_id)}">Удирдах <span>→</span></button>
+        <div class="mp-record-actions"><button class="mp-button mp-button-outline" type="button" data-open-member="${esc(member.application_id)}">Удирдах <span>→</span></button><button class="mp-button mp-button-danger" type="button" data-delete-member="${esc(member.application_id)}" data-member-name="${esc(member.full_name || 'Энэ гишүүн')}">Устгах</button></div>
       </article>`;
   }
 
@@ -430,7 +433,7 @@
       ['Манлайлагч','Манлайлагч']
     ];
     body.innerHTML = `
-      <div class="mp-dashboard-top"><div><span class="mp-eyebrow">ГИШҮҮНИЙ УДИРДЛАГА</span><h1>Гишүүний мэдээлэл</h1><p>Ажилласан цаг, оноо, түвшинг шинэчилнэ.</p></div><button class="mp-button mp-button-quiet" data-back>← Жагсаалт</button></div>
+      <div class="mp-dashboard-top"><div><span class="mp-eyebrow">ГИШҮҮНИЙ УДИРДЛАГА</span><h1>Гишүүний мэдээлэл</h1><p>Ажилласан цаг, оноо, түвшинг шинэчилнэ.</p></div><div class="mp-record-actions"><button class="mp-button mp-button-quiet" data-back>← Жагсаалт</button><button class="mp-button mp-button-danger" type="button" data-delete-member="${esc(member.application_id)}" data-member-name="${esc(member.full_name || 'Энэ гишүүн')}">Бүртгэл устгах</button></div></div>
       <section class="mp-admin-member-hero">
         ${photo ? `<img class="mp-admin-avatar" src="${esc(photo)}" alt="">` : `<span class="mp-admin-avatar mp-avatar-placeholder">${esc(initials(member.full_name))}</span>`}
         <div><h2>${esc(member.full_name || 'Нэргүй гишүүн')}</h2><p>${esc(member.email || 'И-мэйл бүртгэлгүй')}</p><span class="mp-level-pill">${esc(member.level_override || baseLevel)}</span></div>
@@ -463,11 +466,31 @@
       </section>
       <div class="mp-flash" data-flash role="status" hidden></div>`;
     body.querySelector('[data-back]').addEventListener('click', manage);
+    body.querySelector('[data-delete-member]').addEventListener('click', (event) => deleteMemberApplication(member.application_id, member.full_name));
     body.querySelector('[data-points-form]').addEventListener('submit', (event) => saveMemberSettings(event, member.application_id));
     body.querySelector('[data-activity-form]').addEventListener('submit', (event) => saveActivity(event, member.application_id));
     body.querySelector('[data-cancel-edit]').addEventListener('click', resetActivityForm);
     body.querySelectorAll('[data-edit-activity]').forEach((button) => button.addEventListener('click', () => editActivity(button.dataset.editActivity, activities)));
     body.querySelectorAll('[data-delete-activity]').forEach((button) => button.addEventListener('click', () => deleteActivity(button.dataset.deleteActivity, member.application_id)));
+  }
+
+  async function deleteMemberApplication(applicationId, memberName) {
+    const name = memberName || 'Энэ гишүүн';
+    const confirmed = window.confirm(`${name}-ийн гишүүний бүртгэлийг бүрмөсөн устгах уу? Үүнтэй холбоотой профайл, ажилласан цаг, амжилт болон сертификатын бүртгэл хамт устна. Нэвтрэх хэрэглэгчийн данс өөрөө устахгүй. Энэ үйлдлийг буцаах боломжгүй.`);
+    if (!confirmed) return;
+
+    try {
+      const { data: admin, error: adminError } = await db.rpc('is_site_admin');
+      if (adminError || !admin) throw new Error('Гишүүний бүртгэл устгах админ эрх шаардлагатай.');
+      const { data, error } = await db.from('member_applications')
+        .delete().eq('id', applicationId).select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('Гишүүний бүртгэл олдсонгүй эсвэл устгах эрх хүрэхгүй байна.');
+      await manage();
+      flash('Гишүүний бүртгэл болон түүнтэй холбоотой мэдээллийг устгалаа.', 'success');
+    } catch (error) {
+      flash(error.message || 'Гишүүний бүртгэлийг устгаж чадсангүй.', 'error');
+    }
   }
 
   function adminActivityCard(item) {
