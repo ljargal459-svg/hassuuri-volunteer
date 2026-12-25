@@ -20,7 +20,9 @@
   <script defer src="member-portal.js"></script>
   <link rel="stylesheet" href="member-portal.css">
   <link rel="stylesheet" href="quiz-game.css">
+  <link rel="stylesheet" href="mini-games.css">
   <script defer src="quiz-game.js"></script>
+  <script defer src="mini-games.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#home">Үндсэн агуулга руу очих</a>
@@ -192,7 +194,7 @@
               <span>📜 Монголын түүх</span><span>🌍 Танин мэдэхүй</span><span>🧩 Логик сорил</span>
             </div>
             <div class="quiz-hero-meta">
-              <span><b>03</b> төрлийн тоглоом</span>
+              <span><b>07</b> төрлийн тоглоом</span>
               <span class="quiz-meta-divider"></span>
               <span><b>10</b> асуулт · нэг сорил</span>
               <span class="quiz-meta-divider"></span>
@@ -227,6 +229,13 @@
               <article class="quiz-category-card quiz-cat-iq"><div class="quiz-cat-top"><span class="quiz-cat-icon">🧩</span><span class="quiz-cat-number">03 / ЛОГИК</span></div><h4>Логик сорил</h4><p>Тоон дараалал, зүй тогтол, сэтгэхүйн бодлого бодоорой.</p><div class="quiz-cat-bottom"><span>10 асуулт</span><b>Тоглох <i>↗</i></b></div></article>
             </div>
             <div class="quiz-game-panel" id="quizGamePanel" hidden></div>
+            <section class="mini-games-extra" id="miniGames" aria-labelledby="miniGamesTitle">
+              <div class="quiz-heading-row"><div><span class="quiz-overline">ШИНЭ СОРИЛУУД</span><h3 id="miniGamesTitle">Өөрийгөө сорьж тоглоорой</h3><p>Ой тогтоолт, үгийн сан, тооцоолол болон Монгол орны мэдлэгээ хөгжүүлээрэй.</p></div><span class="quiz-heading-mark">04 <i>/ 07</i></span></div>
+              <div class="quiz-category-grid" id="miniGamesCards"></div>
+              <div class="quiz-game-panel" id="miniGamesPanel" hidden></div>
+              <div class="mini-my-scores" id="miniGamesMyScores"><span class="quiz-overline">МИНИЙ ОНОО</span><p>Гишүүнээр нэвтэрч тоглосон оноогоо энд хараарай.</p></div>
+              <div class="quiz-leaderboard-card" style="margin-top:18px"><div class="quiz-leaderboard-head"><div><span class="quiz-overline">ШИНЭ ТОГЛООМЫН ОНОО</span><h3>Шилдэг тоглогчид</h3><p>Дөрвөн шинэ тоглоомын онооны жагсаалт</p></div><span class="quiz-trophy">🏆</span></div><div class="quiz-ranking-list" id="miniGamesBoard"><div class="quiz-rank-empty">Онооны жагсаалт ачаалж байна…</div></div></div>
+            </section>
           </div>
           <aside class="quiz-leaderboard-card">
             <div class="quiz-leaderboard-head"><div><span class="quiz-overline">ШИЛДЭГ 10 ГИШҮҮН</span><h3>Шилдэг тоглогчид</h3><p>Гишүүдийн онооны жагсаалт</p></div><span class="quiz-trophy">🏆</span></div>
