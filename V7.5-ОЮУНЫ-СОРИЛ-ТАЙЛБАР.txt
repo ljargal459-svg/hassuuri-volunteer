@@ -1,0 +1,49 @@
+ХАССУУРЬ САН · VOLUNTEER CLUB
+V7.5 — ОЮУНЫ СОРИЛ
+
+ШИНЭЭР НЭМЭГДСЭН
+• Нүүр хуудасны цэсэнд “Оюуны сорил” булан нэмэгдсэн.
+• Монголын түүх — 10 асуулт.
+• Танин мэдэхүй — 10 асуулт.
+• Логик сэтгэлгээ / IQ хэв маягийн сорил — 10 асуулт.
+• Нэг сорил 10 асуулттай; асуулт бүрд 20 секунд өгнө.
+• Зөв хариулт бүр 10 оноо, нэг ангилалд 100 хүртэл оноо.
+• Ангилал тус бүрийн хамгийн өндөр оноо нийлж 300 хүртэлх нийт дүн үүсгэнэ.
+• Гишүүдийн шилдэг 10 онооны самбар, өөрийн сорилын түүх.
+• Сорилын төгсгөлд зөв хариулт болон тайлбар харуулна.
+• Өнгөний гэрэл/харанхуй горим болон утас/компьютерын дэлгэцэд зохицсон дизайн.
+
+ОНОО ХАДГАЛАЛТ, ХАМГААЛАЛТ
+• Оролцогч Supabase Auth-аар нэвтэрч, баталгаажсан гишүүний профайлтай холбогдсон байх шаардлагатай.
+• Оноог браузерын өгөгдөлд итгэж хадгалахгүй; private schema дахь хариултын түлхүүрээр сервер талд тооцно.
+• Шууд INSERT/UPDATE/DELETE эрхийг гишүүдэд олгоогүй.
+• Гишүүн зөвхөн өөрийн сорилын түүхийг уншина. Шилдэг 10 жагсаалт нь зөвхөн нэвтэрсэн, профайлтай гишүүдэд харагдана.
+• Онооны дээд самбар нь ангилал тус бүрийн хамгийн сайн дүнг нийлүүлдэг тул дахин олон удаа оролцох нь оноог хязгааргүй өсгөхгүй.
+
+СУПАБЕЙС
+• quiz_game_upgrade.sql — хүснэгт, RLS, функц болон 30 асуултын анхны сан.
+• Энэ migration-ийг одоогийн төслийн Supabase SQL Editor дээр нэг удаа ажиллуулахад тохирсон.
+• Энэ хувилбарт шаардлагатай өөрчлөлтийг холбогдсон төслийн өгөгдлийн санд суулгаж, test transaction хийж шалгасан.
+
+ФАЙЛУУД
+• index.html — шинэ цэс, сорилын үндсэн бүтэц.
+• quiz-game.js — гишүүний нэвтрэлт, сорилын явц, timer, оноо, дүн, leaderboard.
+• quiz-game.css — шинэ premium загвар, responsive, dark mode.
+• quiz_game_upgrade.sql — Supabase өгөгдлийн сангийн migration.
+
+АНХААРУУЛГА
+“IQ хэв маягийн сорил” нь логик сэтгэлгээний зугаатай дасгал бөгөөд мэргэжлийн IQ тест, оношилгоо биш.
+
+ТҮҮХИЙН АСУУЛТЫН ЛАВЛАХ ЭХ СУРВАЛЖ
+• The National Museum of Mongolia — Chinggis Khan: Unifier and Conqueror
+  https://artsandculture.google.com/story/chinggis-khan-unifier-and-conqueror-the-national-museum-of-mongolia/mQUxDh8p8iesaw
+• UNESCO World Heritage Centre — Orkhon Valley Cultural Landscape
+  https://whc.unesco.org/en/list/1081/
+• Oxford Research Encyclopedia of Asian History — Karakorum
+  https://academic.oup.com/edited-volume/61799/chapter-abstract/546321673
+• National Geographic Education — The Mongol Khans; Kublai Khan
+  https://education.nationalgeographic.org/resource/mongol-khans/
+  https://education.nationalgeographic.org/resource/kublai-khan/
+
+ХУУЧИН V7.4 ФАЙЛУУД
+Өмнөх V7.4 хувилбарын сайт, гишүүний булан, арга хэмжээний бүртгэл болон админ устгах хэсгийн файлуудыг хадгалсан. Шинэ хоёр CSS/JS файл болон SQL migration-ийг нэмсэн.

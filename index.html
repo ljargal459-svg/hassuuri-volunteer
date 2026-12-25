@@ -19,6 +19,8 @@
   <script defer src="v6.js"></script>
   <script defer src="member-portal.js"></script>
   <link rel="stylesheet" href="member-portal.css">
+  <link rel="stylesheet" href="quiz-game.css">
+  <script defer src="quiz-game.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#home">Үндсэн агуулга руу очих</a>
@@ -50,6 +52,7 @@
       <a href="#about">Бидний тухай</a>
       <a href="#works">Бидний ажил</a>
       <a href="#events">Арга хэмжээ</a>
+      <a href="#quiz">Мини тоглоом</a>
       <a href="#join">Гишүүнээр элсэх</a>
       <button class="nav-admin" id="portalOpen" type="button">Гишүүний булан</button>
       <button class="nav-admin" id="adminOpen" type="button" aria-label="Сайтын удирдлага"><span class="admin-dot"></span> Удирдлага</button>
@@ -139,8 +142,9 @@
       </div>
     </section>
 
+
     <section class="join-section" id="join" data-reveal>
-      <div class="join-copy"><div class="section-topline"><span class="section-eyebrow">04 / КЛУБТ НЭГДЭЭРЭЙ</span><span class="section-side-note">МАНАЙ ХАМТ ОЛОНД НЭГДЭЭРЭЙ</span></div><h2 data-edit="joinTitle">Таны оролцоо<br><em>өөрчлөлтийн эхлэл.</em></h2><p data-edit="joinIntro">Сайн дурын ажилд оролцохыг хүсвэл доорх маягтыг бөглөнө үү. Манай баг хүсэлтийг тань шалгаад, бүртгэлийн дараагийн алхмын талаар мэдээлнэ.</p><div class="join-points"><span><b>✓</b><span data-edit="joinBenefit1">Шинэ найз нөхөдтэй болж, багаар ажиллах</span></span><span><b>✓</b><span data-edit="joinBenefit2">Олон нийтэд хэрэгтэй ажилд оролцох</span></span><span><b>✓</b><span data-edit="joinBenefit3">Шинэ мэдлэг, туршлага хуримтлуулах</span></span></div><div class="join-stamp"><span>САЙН ҮЙЛС</span><b>БИДЭНТЭЙ<br>НЭГДЭЭРЭЙ</b><span class="join-stamp-logo"><img src="/assets/logo.webp" alt="" aria-hidden="true"></span></div></div>
+      <div class="join-copy"><div class="section-topline"><span class="section-eyebrow">05 / КЛУБТ НЭГДЭЭРЭЙ</span><span class="section-side-note">МАНАЙ ХАМТ ОЛОНД НЭГДЭЭРЭЙ</span></div><h2 data-edit="joinTitle">Таны оролцоо<br><em>өөрчлөлтийн эхлэл.</em></h2><p data-edit="joinIntro">Сайн дурын ажилд оролцохыг хүсвэл доорх маягтыг бөглөнө үү. Манай баг хүсэлтийг тань шалгаад, бүртгэлийн дараагийн алхмын талаар мэдээлнэ.</p><div class="join-points"><span><b>✓</b><span data-edit="joinBenefit1">Шинэ найз нөхөдтэй болж, багаар ажиллах</span></span><span><b>✓</b><span data-edit="joinBenefit2">Олон нийтэд хэрэгтэй ажилд оролцох</span></span><span><b>✓</b><span data-edit="joinBenefit3">Шинэ мэдлэг, туршлага хуримтлуулах</span></span></div><div class="join-stamp"><span>САЙН ҮЙЛС</span><b>БИДЭНТЭЙ<br>НЭГДЭЭРЭЙ</b><span class="join-stamp-logo"><img src="/assets/logo.webp" alt="" aria-hidden="true"></span></div></div>
       <div class="join-form-card"><div class="form-card-header"><div><span class="form-kicker">ГИШҮҮНЧЛЭЛ / САЙН ДУРЫН КЛУБ</span><h3 data-edit="formTitle">Гишүүнээр элсэх бүртгэл</h3><p data-edit="formIntro">Мэдээллээ үнэн зөв бөглөөд хүсэлтээ илгээнэ үү.</p></div><span class="form-card-icon">↗</span></div>
         <form id="memberForm"><div class="form-message">Бүртгэлийн маягт ачаалж байна...</div></form>
       </div>
@@ -153,6 +157,93 @@
     </section>
   </main>
 
+
+    <section class="quiz-mini-section" id="quiz" data-reveal aria-labelledby="quizMiniTitle">
+      <div class="quiz-mini-card">
+        <div class="quiz-mini-logo"><img src="/assets/logo.webp" alt="Хассуурь сангийн Volunteer Club лого"></div>
+        <div class="quiz-mini-copy">
+          <span class="quiz-mini-eyebrow">ХАССУУРЬ САН · VOLUNTEER CLUB</span>
+          <h2 id="quizMiniTitle">Мини тоглоом</h2>
+          <p>Монголын түүх, танин мэдэхүй, логик сорилоор мэдлэгээ сорьж, найзуудтайгаа өрсөлдөөрэй.</p>
+          <div class="quiz-mini-tags"><span>📜 Монголын түүх</span><span>🌍 Танин мэдэхүй</span><span>🧩 Логик</span></div>
+        </div>
+        <div class="quiz-mini-leader" aria-live="polite">
+          <span class="quiz-mini-trophy">🏆</span>
+          <div><small>ОДООГИЙН ТЭРГҮҮЛЭГЧ</small><strong id="quizMiniLeaderName">Эхний тоглогч болоорой</strong></div>
+          <b id="quizMiniLeaderScore">—</b>
+        </div>
+        <button class="quiz-mini-launch" id="quizLaunch" type="button">Тоглож үзэх <span>↗</span></button>
+      </div>
+
+      <dialog class="quiz-modal-dialog" id="quizModal" aria-labelledby="quizModalTitle">
+        <button class="quiz-modal-close" id="quizModalClose" type="button" aria-label="Тоглоом хаах">×</button>
+        <div class="quiz-section quiz-modal-surface" aria-label="Оюуны сорил">
+          <div class="quiz-shell">
+        <div class="quiz-section-topline">
+          <span class="quiz-eyebrow"><span class="quiz-eyebrow-dot"></span> 04 / ОЮУНЫ ТОГЛООМЫН БУЛАН</span>
+          <span class="quiz-season-label">ХАССУУРЬ САН · VOLUNTEER CLUB</span>
+        </div>
+        <div class="quiz-hero-grid">
+          <div class="quiz-hero-copy">
+            <span class="quiz-kicker">ӨСВӨР НАСНЫХНЫ МЭДЛЭГ, СЭТГЭЛГЭЭНИЙ СОРИЛ</span>
+            <h2 id="quizModalTitle">Тоглоод<br><em>суралцъя!</em></h2>
+            <p>Монголын түүх, ерөнхий мэдлэг, логик сэтгэлгээний сонирхолтой сорилуудаа сонгоод найзуудтайгаа өрсөлдөөрэй. Шинэ зүйл сурч, оноогоо ахиул!</p>
+            <div class="quiz-hero-tags">
+              <span>📜 Монголын түүх</span><span>🌍 Танин мэдэхүй</span><span>🧩 Логик сорил</span>
+            </div>
+            <div class="quiz-hero-meta">
+              <span><b>03</b> төрлийн тоглоом</span>
+              <span class="quiz-meta-divider"></span>
+              <span><b>10</b> асуулт · нэг сорил</span>
+              <span class="quiz-meta-divider"></span>
+              <span><b>100</b> хүртэл оноо</span>
+            </div>
+          </div>
+          <div class="quiz-hero-art" aria-label="Хассуурь сангийн Volunteer Club лого">
+            <div class="quiz-orbit quiz-orbit-one"></div><div class="quiz-orbit quiz-orbit-two"></div>
+            <div class="quiz-art-glow"></div>
+            <div class="quiz-art-chip quiz-art-chip-top"><span>⚡</span> СОРИЛЫН ГОРИМ</div>
+            <div class="quiz-art-core"><span class="quiz-core-ring"></span><img class="quiz-core-logo" src="/assets/logo.webp" alt="Хассуурь сан Volunteer Club лого"><strong>ТОГЛООД СУРАЛЦЪЯ</strong><small>МЭДЛЭГЭЭ АХИУЛ</small></div>
+            <div class="quiz-art-chip quiz-art-chip-bottom"><span>✦</span> НЭГ ТОГЛООМ · 10 АСУУЛТ</div>
+            <span class="quiz-art-star quiz-star-a">✳</span><span class="quiz-art-star quiz-star-b">✦</span><span class="quiz-art-star quiz-star-c">+</span>
+          </div>
+        </div>
+
+        <div class="quiz-overview-row">
+          <div><span class="quiz-overline">МИНИЙ ОНОО</span><strong id="quizMyBest">—</strong><small>Ангилал бүрийн шилдэг онооны нийлбэр</small></div>
+          <div><span class="quiz-overline">ТОГЛОСОН СОРИЛ</span><strong id="quizMyAttempts">—</strong><small>Нийт оролцсон удаа</small></div>
+          <div><span class="quiz-overline">ОДООГИЙН ТЭРГҮҮЛЭГЧ</span><strong id="quizTopName">—</strong><small id="quizTopScore">Онооны самбар</small></div>
+        </div>
+
+        <div class="quiz-main-grid">
+          <div class="quiz-play-column">
+            <div class="quiz-heading-row">
+              <div><span class="quiz-overline">ТОГЛООМОО СОНГО</span><h3>Ямар сорил сонгох вэ?</h3><p>Зөв хариулт бүр 10 оноо. Нэг асуултад 25 секунд.</p></div>
+              <span class="quiz-heading-mark">01 <i>/ 03</i></span>
+            </div>
+            <div class="quiz-category-grid" id="quizCategories">
+              <article class="quiz-category-card quiz-cat-history"><div class="quiz-cat-top"><span class="quiz-cat-icon">📜</span><span class="quiz-cat-number">01 / ТҮҮХ</span></div><h4>Монголын түүх</h4><p>Их хаад, эзэнт гүрэн, эх түүхийн мэдлэгээ сорь.</p><div class="quiz-cat-bottom"><span>10 асуулт</span><b>Тоглох <i>↗</i></b></div></article>
+              <article class="quiz-category-card quiz-cat-knowledge"><div class="quiz-cat-top"><span class="quiz-cat-icon">🌍</span><span class="quiz-cat-number">02 / МЭДЛЭГ</span></div><h4>Ерөнхий мэдлэг</h4><p>Шинжлэх ухаан, байгаль, газарзүйн сонирхолтой асуултууд.</p><div class="quiz-cat-bottom"><span>10 асуулт</span><b>Тоглох <i>↗</i></b></div></article>
+              <article class="quiz-category-card quiz-cat-iq"><div class="quiz-cat-top"><span class="quiz-cat-icon">🧩</span><span class="quiz-cat-number">03 / ЛОГИК</span></div><h4>Логик сорил</h4><p>Дараалал, зүй тогтол, бодох чадвараа ажиллуулаарай.</p><div class="quiz-cat-bottom"><span>10 асуулт</span><b>Тоглох <i>↗</i></b></div></article>
+            </div>
+            <div class="quiz-game-panel" id="quizGamePanel" hidden></div>
+          </div>
+          <aside class="quiz-leaderboard-card">
+            <div class="quiz-leaderboard-head"><div><span class="quiz-overline">ALL-TIME TOP 10</span><h3>Шилдэг тоглогчид</h3><p>Гишүүдийн онооны жагсаалт</p></div><span class="quiz-trophy">🏆</span></div>
+            <div class="quiz-ranking-list" id="quizLeaderboard"><div class="quiz-rank-loading"><span></span>Онооны самбар ачаалж байна…</div></div>
+            <div class="quiz-leaderboard-foot"><span class="quiz-live-dot"></span> Шилдэг оноонууд автоматаар шинэчлэгдэнэ</div>
+          </aside>
+        </div>
+        <div class="quiz-rules-row">
+          <div class="quiz-rule"><span>01</span><div><strong>Сорилоо сонго</strong><small>Өөрт таалагдсан ангиллаа эхлүүлээрэй.</small></div></div>
+          <div class="quiz-rule"><span>02</span><div><strong>Оноогоо цуглуул</strong><small>Зөв хариулт бүр 10 оноо. Дүн чинь хадгалагдана.</small></div></div>
+          <div class="quiz-rule"><span>03</span><div><strong>Найзуудтайгаа өрсөлд</strong><small>Шилдэг 10 гишүүн онооны самбарт харагдана.</small></div></div>
+        </div>
+        <p class="quiz-disclaimer">Логик сорил нь IQ хэв маягийн хөгжөөнт дасгал бөгөөд мэргэжлийн IQ үнэлгээ биш. Оноо нь зөвхөн тоглоомын амжилтыг харуулна.</p>
+      </div>
+        </div>
+      </dialog>
+    </section>
   <footer class="footer"><a class="footer-brand" href="#top"><span class="footer-brand-mark"><img src="/assets/logo.webp" alt="" aria-hidden="true"></span><span>ХАССУУРЬ САН <small>САЙН ДУРЫН КЛУБ</small></span></a><span class="footer-copy">© <span id="yearNow">2026</span> Хассуурь сан. Бүх эрх хуулиар хамгаалагдсан.</span><a href="#top" class="back-top">ДЭЭШ ↑</a></footer>
 
   <dialog class="detail-dialog" id="detailDialog"><button class="dialog-x" data-close="detailDialog" aria-label="Хаах">×</button><div id="detailContent"></div></dialog>
