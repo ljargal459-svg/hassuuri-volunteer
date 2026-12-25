@@ -18,7 +18,7 @@
   const categoryInfo = {
     history: { name: 'Монголын түүх', label: 'МОНГОЛЫН ТҮҮХ', icon: '📜', color: 'history', intro: 'Түүхэн аялал' },
     general: { name: 'Ерөнхий мэдлэг', label: 'ЕРӨНХИЙ МЭДЛЭГ', icon: '🌍', color: 'knowledge', intro: 'Мэдлэгийн аялал' },
-    iq: { name: 'Логик challenge', label: 'ЛОГИК СЭТГЭЛГЭЭ', icon: '🧩', color: 'iq', intro: 'Тархины дасгал' }
+    iq: { name: 'Логик сорил', label: 'ЛОГИК СЭТГЭЛГЭЭ', icon: '🧩', color: 'iq', intro: 'Тархины дасгал' }
   };
   const letters = ['A', 'B', 'C', 'D'];
   let session = null;
@@ -55,15 +55,15 @@
     categoriesEl.innerHTML = Object.entries(categoryInfo).map(([key, cat], i) => {
       const best = bestByCategory[key] || 0;
       const description = key === 'history'
-        ? 'Чингис хаан, Монголын эзэнт гүрэн, түүхэн үйл явдлаа хэр сайн мэдэх вэ?'
+        ? 'Монголын хаад, эзэнт гүрэн, түүхэн үйл явдлын мэдлэгээ сорь.'
         : key === 'general'
-          ? 'Шинжлэх ухаан, байгаль, газарзүйн сонирхолтой асуултууд.'
-          : 'Логик бодлого, тоон дараалал, зүй тогтлыг олж нээгээрэй.';
+          ? 'Шинжлэх ухаан, байгаль, газарзүйн сонирхолтой асуултад хариулаарай.'
+          : 'Тоон дараалал, зүй тогтол, сэтгэхүйн бодлого бодоорой.';
       return `<article class="quiz-category-card quiz-cat-${cat.color}" data-quiz-category="${key}" role="button" tabindex="0" aria-label="${cat.name} тоглоом эхлүүлэх">
         <div class="quiz-cat-top"><span class="quiz-cat-icon">${cat.icon}</span><span class="quiz-cat-number">0${i + 1} / ${cat.label}</span></div>
         <h4>${cat.name}</h4><p>${description}</p>
         ${member && best ? `<span class="quiz-best">Таны шилдэг оноо: ${best} / 100</span>` : ''}
-        <div class="quiz-cat-bottom"><span>10 асуулт · 25 сек</span><b>Тоглох <i>↗</i></b></div>
+        <div class="quiz-cat-bottom"><span>10 асуулт · 25 секунд</span><b>Сорих <i>↗</i></b></div>
       </article>`;
     }).join('');
     categoriesEl.querySelectorAll('[data-quiz-category]').forEach((card) => {
@@ -92,7 +92,7 @@
 
   function renderLeaderboard() {
     if (!leaderboard.length) {
-      leaderboardEl.innerHTML = '<div class="quiz-rank-empty">Одоогоор онооны самбарт бичигдсэн гишүүн алга. Эхний сорилоо та эхлүүлээрэй!</div>';
+      leaderboardEl.innerHTML = '<div class="quiz-rank-empty">Одоогоор онооны жагсаалтад бичигдсэн гишүүн алга. Эхний сорилоо та эхлүүлээрэй!</div>';
       return;
     }
     leaderboardEl.innerHTML = leaderboard.slice(0, 10).map((row, index) => {
@@ -114,7 +114,7 @@
     const { data, error } = await db.rpc('quiz_game_leaderboard');
     if (error) {
       console.warn('Quiz leaderboard:', error.message);
-      leaderboardEl.innerHTML = '<div class="quiz-rank-empty">Онооны самбарыг ачаалж чадсангүй. Дахин оролдоно уу.</div>';
+      leaderboardEl.innerHTML = '<div class="quiz-rank-empty">Онооны жагсаалтыг ачаалж чадсангүй. Дахин оролдоно уу.</div>';
       return;
     }
     leaderboard = data || [];
@@ -123,7 +123,7 @@
   }
 
   function renderSignedOut() {
-    showPanel(`<div class="quiz-auth-box"><p><strong>Тоглоомын оноогоо хадгалж, шилдэг тоглогчдын жагсаалтад орохын тулд</strong><br>Гишүүний эрхээрээ нэвтэрнэ үү. Гишүүн бүрийн хамгийн өндөр оноо хадгалагдана.</p><button type="button" data-open-member>Гишүүнээр нэвтрэх ↗</button></div><div class="quiz-panel-message"><h4>Challenge эхлүүлэхэд бэлэн үү?</h4><p>Гишүүний буланд нэвтэрч ороод Монголын түүх, танин мэдэхүй, логик сорилоос сонгоорой.</p></div>`, false);
+    showPanel(`<div class="quiz-auth-box"><p><strong>Оноогоо хадгалж, шилдэг гишүүдийн жагсаалтад орохын тулд</strong><br>Гишүүний эрхээрээ нэвтэрнэ үү. Гишүүн бүрийн ангилал тус бүрийн шилдэг оноо хадгалагдана.</p><button type="button" data-open-member>Гишүүнээр нэвтрэх ↗</button></div><div class="quiz-panel-message"><h4>Сорилоо эхлүүлэхэд бэлэн үү?</h4><p>Гишүүний буланд нэвтэрч, Монголын түүх, ерөнхий мэдлэг, логик сорилоос сонгоорой.</p></div>`, false);
     $('[data-open-member]', panel)?.addEventListener('click', () => document.getElementById('portalOpen')?.click());
   }
 
@@ -266,7 +266,7 @@
     stopTimer();
     const submittedGame = game;
     const duration = Math.min(1800, Math.max(1, Math.round((Date.now() - submittedGame.startedAt) / 1000)));
-    showPanel('<div class="quiz-panel-message"><h4>Оноог тань тооцоолж байна…</h4><p>Хариултуудыг шалгаж, онооны самбарт бүртгэж байна.</p></div>');
+    showPanel('<div class="quiz-panel-message"><h4>Оноог тань тооцоолж байна…</h4><p>Таны хариултыг шалгаж, оноог бүртгэж байна.</p></div>');
     try {
       const { data, error } = await db.rpc('quiz_game_submit', {
         p_category: submittedGame.category,
@@ -296,9 +296,9 @@
     const score = Number(result.score || 0);
     const correct = Number(result.correct_answers || 0);
     const review = Array.isArray(result.answer_review) ? result.answer_review : [];
-    const reviewMarkup = review.map((item, index) => `<div class="quiz-review-item ${item.is_correct ? 'is-right' : 'is-missed'}"><span class="quiz-review-no">${String(index + 1).padStart(2, '0')}</span><div><strong>${escapeHTML(item.prompt)}</strong><small>Таны хариулт: ${escapeHTML(item.selected_text || 'Хариулаагүй')}</small><small>Зөв хариулт: ${escapeHTML(item.correct_text)}</small><p>${escapeHTML(item.explanation || '')}</p></div><b>${item.is_correct ? '+10' : '0'}</b></div>`).join('');
+    const reviewMarkup = review.map((item, index) => `<div class="quiz-review-item ${item.is_correct ? 'is-right' : 'is-missed'}"><span class="quiz-review-no">${String(index + 1).padStart(2, '0')}</span><div><strong>${escapeHTML(item.prompt)}</strong><small>Таны сонгосон хариулт: ${escapeHTML(item.selected_text || 'Хариулаагүй')}</small><small>Зөв хариулт: ${escapeHTML(item.correct_text)}</small><p>${escapeHTML(item.explanation || '')}</p></div><b>${item.is_correct ? '+10' : '0'}</b></div>`).join('');
     game = null;
-    showPanel(`<div class="quiz-result-view"><div class="quiz-result-medal">${score >= 80 ? '✦' : score >= 50 ? '✧' : '◎'}</div><h4>${score === 100 ? 'Ямар мундаг вэ! 🎉' : score >= 70 ? 'Маш сайн тоглолоо! 🔥' : score >= 40 ? 'Сайн эхлэл байна! 💪' : 'Дахиад тоглоод оноогоо ахиулаарай!'}</h4><p>${cat.name} сорилын дүн</p><div class="quiz-result-score">${score}<small>НИЙТ ОНОО · 100</small></div><p>${correct} / 10 асуултад зөв хариуллаа · ${number(result.duration_seconds)} секунд</p><div class="quiz-result-actions"><button class="quiz-action-button" data-replay>Дахин сорих ↗</button><button class="quiz-secondary-button" data-close-panel>Бусад сорил үзэх</button></div></div><div class="quiz-review-list"><div class="quiz-review-heading"><span class="quiz-overline">ХАРИУЛТЫН ТАЙЛБАР</span><strong>Алдаанаасаа суралцаарай</strong></div>${reviewMarkup}</div>`);
+    showPanel(`<div class="quiz-result-view"><div class="quiz-result-medal">${score >= 80 ? '✦' : score >= 50 ? '✧' : '◎'}</div><h4>${score === 100 ? 'Ямар мундаг вэ! 🎉' : score >= 70 ? 'Маш сайн тоглолоо! 🔥' : score >= 40 ? 'Сайн эхлэл байна! 💪' : 'Дахиад тоглоод оноогоо ахиулаарай!'}</h4><p>${cat.name} сорилын дүн</p><div class="quiz-result-score">${score}<small>НИЙТ ОНОО · 100</small></div><p>${correct} / 10 асуултад зөв хариуллаа · ${number(result.duration_seconds)} секунд</p><div class="quiz-result-actions"><button class="quiz-action-button" data-replay>Дахин сорих ↗</button><button class="quiz-secondary-button" data-close-panel>Бусад сорил үзэх</button></div></div><div class="quiz-review-list"><div class="quiz-review-heading"><span class="quiz-overline">ХАРИУЛТЫН ТАЙЛБАР</span><strong>Зөв хариултаа тайлбартай нь хараарай</strong></div>${reviewMarkup}</div>`);
     $('[data-replay]', panel)?.addEventListener('click', () => startQuiz(category));
     $('[data-close-panel]', panel)?.addEventListener('click', hidePanel);
   }
