@@ -1093,3 +1093,28 @@ html[data-theme="dark"] .quiz-modal-close { border-color: #315745; color: #d9f4e
 @media (prefers-reduced-motion: reduce) {
   .quiz-modal-surface *, .quiz-modal-dialog, .quiz-mini-launch { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* V7.9 — шууд зөв/буруу хариултын feedback */
+.quiz-modal-surface .quiz-feedback.is-correct {
+  border: 1px solid #9bd9b1;
+  color: #165b3d;
+  background: linear-gradient(135deg, #eafff0, #f4fff7);
+}
+.quiz-modal-surface .quiz-feedback.is-correct strong { color: #087b4e; }
+.quiz-modal-surface .quiz-feedback.is-wrong {
+  border: 1px solid #f0b5a7;
+  color: #8a3f32;
+  background: linear-gradient(135deg, #fff0eb, #fff8f5);
+}
+.quiz-modal-surface .quiz-feedback.is-wrong strong { color: #b44a38; }
+.quiz-modal-surface .quiz-feedback.is-pending {
+  border: 1px solid #c8dfcf;
+  color: #426b58;
+  background: #f1f8f3;
+}
+.quiz-modal-surface .quiz-feedback p { margin: 5px 0 0; }
+html[data-theme="dark"] .quiz-modal-surface .quiz-feedback.is-correct { color:#d7f4df; background:#1b3d2a; border-color:#397d52; }
+html[data-theme="dark"] .quiz-modal-surface .quiz-feedback.is-correct strong { color:#a8e8b7; }
+html[data-theme="dark"] .quiz-modal-surface .quiz-feedback.is-wrong { color:#ffddd4; background:#432820; border-color:#9a5544; }
+html[data-theme="dark"] .quiz-modal-surface .quiz-feedback.is-wrong strong { color:#ffc1ae; }
+html[data-theme="dark"] .quiz-modal-surface .quiz-feedback.is-pending { color:#d2e8d9; background:#213a2d; border-color:#476d54; }

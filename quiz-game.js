@@ -203,28 +203,72 @@
     }, 1000);
   }
 
-  function chooseAnswer(answerId) {
-    if (!game || game.locked) return;
+  async function chooseAnswer(answerId) {
+    if (!game || game.locked || game.checking) return;
     game.locked = true;
+    game.checking = true;
     stopTimer();
-    game.answers[game.index] = answerId || '';
     const q = game.questions[game.index];
-    panel.querySelectorAll('[data-answer]').forEach((button) => {
+    const buttons = [...panel.querySelectorAll('[data-answer]')];
+    buttons.forEach((button) => {
       button.disabled = true;
       if (button.dataset.answer === answerId) button.classList.add('is-selected');
     });
     const next = panel.querySelector('[data-next]');
-    next.disabled = false;
-    next.textContent = game.index === game.questions.length - 1 ? 'Оноогоо харах →' : 'Дараагийн асуулт →';
+    next.disabled = true;
+    next.textContent = 'Хариултыг шалгаж байна…';
     const actions = panel.querySelector('.quiz-game-actions');
-    const liveScore = panel.querySelector('.quiz-live-score b');
-    if (liveScore) liveScore.textContent = String(game.answers.filter((answer) => answer !== null).length);
-    const note = document.createElement('div');
-    note.className = 'quiz-feedback';
-    note.innerHTML = `<span>✦</span><div><strong>${answerId ? 'Сонголт бүртгэгдлээ!' : 'Хугацаа дууслаа.'}</strong>${answerId ? 'Дараагийн асуултад шилжээрэй. Зөв хариулт, тайлбарыг тоглоомын төгсгөлд харуулна.' : 'Энэ асуултыг хариулаагүйд тооцлоо.'}</div>`;
-    actions.before(note);
-    const progress = panel.querySelector('.quiz-progress-meta span:last-child');
-    if (progress) progress.textContent = `${game.answers.filter((answer) => answer !== null).length} хариулсан`;
+    let note = panel.querySelector('.quiz-feedback');
+    if (!note) {
+      note = document.createElement('div');
+      note.className = 'quiz-feedback is-pending';
+      actions.before(note);
+    }
+    note.innerHTML = '<span>⏳</span><div><strong>Хариултыг шалгаж байна…</strong> Зөв эсэхийг шууд харуулна.</div>';
+
+    try {
+      const { data, error } = await db.rpc('quiz_game_check_answer', {
+        p_question_id: q.id,
+        p_answer: answerId || ''
+      });
+      if (error) throw error;
+      const feedback = Array.isArray(data) ? data[0] : data;
+      if (!feedback || typeof feedback.is_correct !== 'boolean') throw new Error('Хариултын дүн буруу ирлээ.');
+
+      game.answers[game.index] = answerId || '';
+      game.checking = false;
+      buttons.forEach((button) => {
+        button.disabled = true;
+        if (button.dataset.answer === feedback.correct_answer) button.classList.add('is-correct');
+        if (answerId && button.dataset.answer === answerId && !feedback.is_correct) button.classList.add('is-wrong');
+      });
+
+      const correctTitle = feedback.is_correct
+        ? '✅ Зөв хариуллаа! +10 оноо'
+        : answerId ? '❌ Буруу хариулт байна.' : '⏰ Хугацаа дууслаа.';
+      const correctLine = feedback.is_correct
+        ? 'Маш сайн! Дараагийн асуултад үргэлжлүүлээрэй.'
+        : `Зөв хариулт: <strong>${escapeHTML(feedback.correct_text || '—')}</strong>`;
+      note.className = `quiz-feedback ${feedback.is_correct ? 'is-correct' : 'is-wrong'}`;
+      note.innerHTML = `<span>${feedback.is_correct ? '🎉' : '💡'}</span><div><strong>${correctTitle}</strong><span>${correctLine}</span><p>${escapeHTML(feedback.explanation || '')}</p></div>`;
+
+      next.disabled = false;
+      next.textContent = game.index === game.questions.length - 1 ? 'Оноогоо харах →' : 'Дараагийн асуулт →';
+      const liveScore = panel.querySelector('.quiz-live-score b');
+      const answeredCount = game.answers.filter((answer) => answer !== null).length;
+      if (liveScore) liveScore.textContent = String(answeredCount);
+      const progress = panel.querySelector('.quiz-progress-meta span:last-child');
+      if (progress) progress.textContent = `${answeredCount} хариулсан`;
+    } catch (error) {
+      console.warn('Quiz answer feedback:', error);
+      game.checking = false;
+      game.locked = false;
+      buttons.forEach((button) => { button.disabled = false; button.classList.remove('is-selected'); });
+      next.disabled = true;
+      next.textContent = 'Хариултаа сонгоно уу';
+      note.className = 'quiz-feedback is-wrong';
+      note.innerHTML = `<span>⚠️</span><div><strong>Хариултыг шалгаж чадсангүй.</strong>${escapeHTML(error.message || 'Интернэт холболтоо шалгаад дахин сонгоно уу.')}</div>`;
+    }
   }
 
   function advanceQuestion() {
